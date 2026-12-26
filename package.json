@@ -29,15 +29,24 @@
       "types": "./dist/runtime/errors.d.ts",
       "import": "./dist/runtime/errors.js"
     },
+    "./vue": {
+      "types": "./dist/runtime/vue.d.ts",
+      "import": "./dist/runtime/vue.js"
+    },
     "./reader": {
       "types": "./dist/runtime/app/detector.d.ts",
       "import": "./dist/runtime/app/detector.js"
+    },
+    "./vite": {
+      "types": "./dist/runtime/vite.d.ts",
+      "import": "./dist/runtime/vite.js"
     }
   },
   "scripts": {
     "build": "nuxt-module-build prepare && nuxt-module-build build",
     "prepack": "pnpm build",
     "dev": "nuxt dev playgrounds/basic",
+    "dev:vite": "pnpm -F nuxt-qrcode-vite dev",
     "dev:build": "nuxt build playgrounds/basic",
     "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && pnpm -F './playgrounds/*' --if-present run dev:prepare && nuxt prepare test/nuxt && nuxt prepare docs && pnpm simple-git-hooks",
     "docs": "nuxt dev docs",
@@ -51,6 +60,7 @@
     "test:nuxt": "vitest run --project nuxt",
     "test:e2e": "vitest run --project e2e",
     "test:watch": "vitest watch",
+    "test:browser": "playwright test",
     "typecheck": "vue-tsc --noEmit && tsc --noEmit -p src/runtime/server && pnpm -F './playgrounds/*' typecheck && pnpm -F nuxt-qrcode-docs typecheck",
     "release": "pnpm lint && pnpm typecheck && pnpm test && pnpm prepack && changelogen --release --push"
   },
@@ -65,6 +75,7 @@
     "@nuxt/module-builder": "1.0.4",
     "@nuxt/schema": "4.7.1",
     "@nuxt/test-utils": "4.5.0",
+    "@playwright/test": "1.65.2",
     "@types/node": "^26.0.0",
     "@vue/test-utils": "2.6.0",
     "changelogen": "^0.6.2",
@@ -79,6 +90,18 @@
     "vitest": "5.1.2",
     "vue": "catalog:",
     "vue-tsc": "3.4.1"
+  },
+  "peerDependencies": {
+    "vite": ">=7",
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm lint && pnpm typecheck"
