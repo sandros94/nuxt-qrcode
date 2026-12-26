@@ -1,10 +1,6 @@
 import type { encode } from 'uqr'
-import {
-  limitInput,
-  renderUtils,
-  DEFAULT_RADIUS,
-  DEFAULT_PADDING,
-} from '../utils'
+
+import { limitInput, renderUtils, DEFAULT_RADIUS, DEFAULT_PADDING } from '../utils'
 
 export function renderDotPixel(
   result: ReturnType<typeof encode>,

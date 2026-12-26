@@ -2,7 +2,7 @@
   <UContainer>
     <UInput v-model="text" />
     <USelect v-model="variant" :items="variants" />
-    <img class="w-full h-full" :src="qr" alt="QR Code">
+    <img class="w-full h-full" :src="qr" alt="QR Code" />
   </UContainer>
 </template>
 

@@ -1,12 +1,11 @@
+import { defu } from 'defu'
 /* eslint-disable @typescript-eslint/no-unsafe-function-type */
 import type { QrCodeGenerateData } from 'uqr'
-import { defu } from 'defu'
-
-import type { RenderSVGOptions } from '#qrcode/utils/qrcode/svg/render'
-import { renderSVG, renderSVGBase64 } from '#qrcode/utils/qrcode/svg/render'
 
 import type { MaybeRefOrGetter, Ref } from '#imports'
 import { reactive, toRef, computed, useRuntimeConfig } from '#imports'
+import type { RenderSVGOptions } from '#qrcode/utils/qrcode/svg/render'
+import { renderSVG, renderSVGBase64 } from '#qrcode/utils/qrcode/svg/render'
 
 type ComputedOptions<T extends Record<string, any>> = {
   [K in keyof T]: T[K] extends Function ? T[K] : ComputedOptions<T[K]> | Ref<T[K]> | T[K]
@@ -54,16 +53,14 @@ export function useQrcode(
     pixelSize,
   })
 
-  const opts = computed(() => defu(
-    _options,
-    useRuntimeConfig().public.qrcode.options,
-  ) as RenderSVGOptions)
+  const opts = computed(
+    () => defu(_options, useRuntimeConfig().public.qrcode.options) as RenderSVGOptions,
+  )
 
   return computed(() => {
     if (toBase64) {
       return renderSVGBase64(src.value, opts.value)
-    }
-    else {
+    } else {
       return renderSVG(src.value, opts.value)
     }
   })

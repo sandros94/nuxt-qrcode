@@ -1,0 +1,17 @@
+{
+  "name": "nuxt-qrcode-basic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "dev:prepare": "nuxt prepare",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "nuxt": "catalog:",
+    "nuxt-qrcode": "workspace:*",
+    "vue": "catalog:"
+  }
+}

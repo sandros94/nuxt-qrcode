@@ -1,13 +1,11 @@
 <script lang="ts">
-import type {
-  QrcodeDropZoneProps as _QrcodeDropZoneProps,
-  EmittedError,
-} from 'vue-qrcode-reader'
-import { QrcodeDropZone } from 'vue-qrcode-reader'
 import type { VNode } from 'vue'
+import type { QrcodeDropZoneProps as _QrcodeDropZoneProps, EmittedError } from 'vue-qrcode-reader'
+import { QrcodeDropZone } from 'vue-qrcode-reader'
 
 import { ClientOnly } from '#components'
 import { computed, useRuntimeConfig } from '#imports'
+
 import type { BarcodeFormat, DetectedBarcode } from '../../types'
 
 export interface QrcodeDropZoneProps extends Omit<_QrcodeDropZoneProps, 'formats'> {
@@ -33,8 +31,8 @@ const props = defineProps<QrcodeDropZoneProps>()
 const emit = defineEmits<QrcodeDropZoneEmits>()
 defineSlots<QrcodeDropZoneSlots>()
 
-const resolvedFormats = computed(() =>
-  (props.formats || useRuntimeConfig().public.qrcode.reader.formats) as any,
+const resolvedFormats = computed(
+  () => (props.formats || useRuntimeConfig().public.qrcode.reader.formats) as any,
 )
 </script>
 

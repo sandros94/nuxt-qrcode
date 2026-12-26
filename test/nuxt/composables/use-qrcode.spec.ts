@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+
 import { useQrcode } from '../../../src/runtime/app/composables/use-qrcode'
 
 describe('useQrcode', () => {
@@ -30,7 +31,9 @@ describe('useQrcode', () => {
   })
 
   it('different pixel and marker variants', () => {
-    const result = useQrcode(testData, { variant: { pixel: 'dots', marker: 'rounded', inner: 'circle' } })
+    const result = useQrcode(testData, {
+      variant: { pixel: 'dots', marker: 'rounded', inner: 'circle' },
+    })
     expect(result.value).toMatchSnapshot()
   })
 

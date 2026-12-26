@@ -10,8 +10,8 @@ import {
 } from '@nuxt/kit'
 import defu from 'defu'
 
-import type { RenderSVGOptions } from './runtime/utils/qrcode/svg/render'
 import type { BarcodeFormat } from './runtime/types/index'
+import type { RenderSVGOptions } from './runtime/utils/qrcode/svg/render'
 
 export type * from './runtime/types/index'
 
@@ -70,8 +70,8 @@ export default defineNuxtModule<ModuleOptions>({
     },
   },
   async setup(options, nuxt) {
-    const { resolve } = createResolver(import.meta.url)
-    const runtimeDir = resolve('./runtime')
+    const resolver = createResolver(import.meta.url)
+    const runtimeDir = resolver.resolve('./runtime')
 
     nuxt.options.alias['#qrcode'] = runtimeDir
 
@@ -80,10 +80,10 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.options.vite.optimizeDeps.include ||= []
     nuxt.options.vite.optimizeDeps.include.push('vue-qrcode-reader')
 
-    const qrcode = nuxt.options.runtimeConfig.public.qrcode = defu(
+    const qrcode = (nuxt.options.runtimeConfig.public.qrcode = defu(
       nuxt.options.runtimeConfig.public.qrcode,
       options,
-    )
+    ))
     if (qrcode.reader.formats?.length === 0) qrcode.reader.formats = ['qr_code']
 
     const [hasUiPro, hasUi3, hasUi4] = await Promise.all([
@@ -91,16 +91,18 @@ export default defineNuxtModule<ModuleOptions>({
       hasNuxtModuleCompatibility('@nuxt/ui', '^3'),
       hasNuxtModuleCompatibility('@nuxt/ui', '^4'),
     ])
-    const useNuxtUi = ((hasNuxtModule('@nuxt/ui-pro') && hasUiPro) || (hasNuxtModule('@nuxt/ui') && (hasUi3 || hasUi4) && !qrcode.options.disableNuxtUiIntegration))
+    const useNuxtUi =
+      (hasNuxtModule('@nuxt/ui-pro') && hasUiPro) ||
+      (hasNuxtModule('@nuxt/ui') && (hasUi3 || hasUi4) && !qrcode.options.disableNuxtUiIntegration)
     if (useNuxtUi) {
       qrcode.options.blackColor = 'var(--ui-text-highlighted, #000000)'
       qrcode.options.whiteColor = 'var(--ui-bg, #FFFFFF)'
     }
 
-    addImportsDir(resolve(runtimeDir, 'app', 'composables'))
+    addImportsDir(resolver.resolve(runtimeDir, 'app', 'composables'))
 
     addComponentsDir({
-      path: resolve(runtimeDir, 'app', 'components'),
+      path: resolver.resolve(runtimeDir, 'app', 'components'),
       global: qrcode.global || qrcode.reader.global,
       watch: false,
     })
@@ -123,7 +125,7 @@ export default defineNuxtModule<ModuleOptions>({
       })
     }
 
-    addServerImportsDir(resolve(runtimeDir, 'server', 'utils'))
+    addServerImportsDir(resolver.resolve(runtimeDir, 'server', 'utils'))
   },
 })
 

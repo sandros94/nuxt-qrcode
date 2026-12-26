@@ -1,9 +1,6 @@
 import type { encode } from 'uqr'
-import {
-  limitInput,
-  renderUtils,
-  DEFAULT_RADIUS,
-} from '../utils'
+
+import { limitInput, renderUtils, DEFAULT_RADIUS } from '../utils'
 
 export function renderRoundedPixel(
   result: ReturnType<typeof encode>,
@@ -13,14 +10,20 @@ export function renderRoundedPixel(
   radius: number = DEFAULT_RADIUS,
 ): string {
   const paths: string[] = []
-  const visited: boolean[][] = Array(result.size).fill(null).map(() => Array(result.size).fill(false))
+  const visited: boolean[][] = Array(result.size)
+    .fill(null)
+    .map(() => Array(result.size).fill(false))
   const clampedRadius = limitInput(radius)
   const actualRadius = (clampedRadius * size) / 2
 
   for (let row = 0; row < result.size; row++) {
     for (let col = 0; col < result.size; col++) {
       // Skip marker areas
-      if (!renderUtils(result.size, border).isMarker(row, col) && result.data[row]?.[col] && !visited[row]?.[col]) {
+      if (
+        !renderUtils(result.size, border).isMarker(row, col) &&
+        result.data[row]?.[col] &&
+        !visited[row]?.[col]
+      ) {
         paths.push(tracePath(result.data, visited, row, col, size, actualRadius))
       }
     }
@@ -40,7 +43,13 @@ export function renderRoundedMarkerOuter(
   const actualRadius = (clampedRadius * size) / 2
 
   const outerPath = createRoundedRectPath(x, y, 7 * size, 7 * size, actualRadius)
-  const innerPath = createReversedRoundedRectPath(x + size, y + size, 5 * size, 5 * size, actualRadius)
+  const innerPath = createReversedRoundedRectPath(
+    x + size,
+    y + size,
+    5 * size,
+    5 * size,
+    actualRadius,
+  )
 
   return `<path fill="${color}" d="${outerPath} ${innerPath}"/>`
 }
@@ -73,7 +82,14 @@ function tracePath(
 
   while (stack.length > 0) {
     const [row, col] = stack.pop()!
-    if (row < 0 || row >= data.length || col < 0 || col >= data[0]!.length || !data[row]![col] || visited[row]![col]) {
+    if (
+      row < 0 ||
+      row >= data.length ||
+      col < 0 ||
+      col >= data[0]!.length ||
+      !data[row]![col] ||
+      visited[row]![col]
+    ) {
       continue
     }
 
@@ -100,7 +116,7 @@ function createPixelPath(
   y: number,
   size: number,
   radius: number = DEFAULT_RADIUS,
-  { top, right, bottom, left }: { top: boolean, right: boolean, bottom: boolean, left: boolean },
+  { top, right, bottom, left }: { top: boolean; right: boolean; bottom: boolean; left: boolean },
 ): string {
   const commands: string[] = []
   const adjustedRadius = Math.min(radius, size / 2)
@@ -109,36 +125,40 @@ function createPixelPath(
   // Top-left corner
   if (!left && !top) {
     commands.push(`M${x},${y + adjustedRadius}`)
-    commands.push(`C${x},${y + adjustedRadius - curve} ${x + adjustedRadius - curve},${y} ${x + adjustedRadius},${y}`)
-  }
-  else {
+    commands.push(
+      `C${x},${y + adjustedRadius - curve} ${x + adjustedRadius - curve},${y} ${x + adjustedRadius},${y}`,
+    )
+  } else {
     commands.push(`M${x},${y}`)
   }
 
   // Top-right corner
   if (!top && !right) {
     commands.push(`L${x + size - adjustedRadius},${y}`)
-    commands.push(`C${x + size - adjustedRadius + curve},${y} ${x + size},${y + adjustedRadius - curve} ${x + size},${y + adjustedRadius}`)
-  }
-  else {
+    commands.push(
+      `C${x + size - adjustedRadius + curve},${y} ${x + size},${y + adjustedRadius - curve} ${x + size},${y + adjustedRadius}`,
+    )
+  } else {
     commands.push(`L${x + size},${y}`)
   }
 
   // Bottom-right corner
   if (!right && !bottom) {
     commands.push(`L${x + size},${y + size - adjustedRadius}`)
-    commands.push(`C${x + size},${y + size - adjustedRadius + curve} ${x + size - adjustedRadius + curve},${y + size} ${x + size - adjustedRadius},${y + size}`)
-  }
-  else {
+    commands.push(
+      `C${x + size},${y + size - adjustedRadius + curve} ${x + size - adjustedRadius + curve},${y + size} ${x + size - adjustedRadius},${y + size}`,
+    )
+  } else {
     commands.push(`L${x + size},${y + size}`)
   }
 
   // Bottom-left corner
   if (!bottom && !left) {
     commands.push(`L${x + adjustedRadius},${y + size}`)
-    commands.push(`C${x + adjustedRadius - curve},${y + size} ${x},${y + size - adjustedRadius + curve} ${x},${y + size - adjustedRadius}`)
-  }
-  else {
+    commands.push(
+      `C${x + adjustedRadius - curve},${y + size} ${x},${y + size - adjustedRadius + curve} ${x},${y + size - adjustedRadius}`,
+    )
+  } else {
     commands.push(`L${x},${y + size}`)
   }
 
@@ -147,7 +167,13 @@ function createPixelPath(
   return commands.join(' ')
 }
 
-function createRoundedRectPath(x: number, y: number, width: number, height: number, radius: number = DEFAULT_RADIUS): string {
+function createRoundedRectPath(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number = DEFAULT_RADIUS,
+): string {
   const adjustedRadius = Math.min(radius, Math.min(width, height) / 2)
   const curve = adjustedRadius * (4 / 3) * Math.tan(Math.PI / 8)
 
@@ -165,7 +191,13 @@ function createRoundedRectPath(x: number, y: number, width: number, height: numb
   ].join(' ')
 }
 
-function createReversedRoundedRectPath(x: number, y: number, width: number, height: number, radius: number = DEFAULT_RADIUS): string {
+function createReversedRoundedRectPath(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number = DEFAULT_RADIUS,
+): string {
   const adjustedRadius = Math.min(radius, Math.min(width, height) / 2)
   const curve = adjustedRadius * (4 / 3) * Math.tan(Math.PI / 8)
 

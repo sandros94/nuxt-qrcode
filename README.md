@@ -1,9 +1,6 @@
 # Nuxt QRCode
 
-[![npm version][npm-version-src]][npm-version-href]
-[![npm downloads][npm-downloads-src]][npm-downloads-href]
-[![License][license-src]][license-href]
-[![Nuxt][nuxt-src]][nuxt-href]
+[![npm version][npm-version-src]][npm-version-href] [![npm downloads][npm-downloads-src]][npm-downloads-href] [![License][license-src]][license-href] [![Nuxt][nuxt-src]][nuxt-href]
 
 Nuxt QRCode is a module to provide easy support in reading and creating [QR Codes](https://en.wikipedia.org/wiki/QR_code).
 
@@ -25,7 +22,9 @@ The following are the features that I'm currently working on and plan to release
     - [ ] png
 
 - [✨ &nbsp;Release Notes](/CHANGELOG.md)
+
 <!-- - [🏀 Online playground](https://stackblitz.com/github/your-org/nuxt-qrcode?file=playground%2Fapp.vue) -->
+
 - [📖 &nbsp;Documentation](https://qrcode.s94.dev)
 
 ## Features
@@ -56,9 +55,7 @@ npm install --save-dev nuxt-qrcode
 
 ```js
 export default defineNuxtConfig({
-  modules: [
-    'nuxt-qrcode'
-  ]
+  modules: ['nuxt-qrcode'],
 })
 ```
 
@@ -73,6 +70,7 @@ You can set default options within your `nuxt.config.ts`
 #### `Qrcode` and `useQrcode`
 
 You can customize things like:
+
 - default variant style
 - radius (`0` is none, `1` is full)
 - and css color for black and white pixels
@@ -92,7 +90,7 @@ export default defineNuxtConfig({
       },
       radius: 1,
       blackColor: 'currentColor', // 'var(--ui-text-highlighted)' if you are using `@nuxt/ui` v3
-      whiteColor: 'transparent',  // 'var(--ui-bg)'
+      whiteColor: 'transparent', // 'var(--ui-bg)'
     },
   },
 })
@@ -107,10 +105,7 @@ The `Qrcode` component only requires a `value` prop to work
 ```vue
 <template>
   <div>
-    <Qrcode
-      value="My string to encode"
-      variant="pixelated"
-    />
+    <Qrcode value="My string to encode" variant="pixelated" />
   </div>
 </template>
 ```
@@ -124,10 +119,7 @@ Ready to use component to capture and decode a live feed from the device's camer
 ```vue
 <template>
   <div>
-    <QrcodeStream
-      @error="onError"
-      @detect="onDetect"
-    />
+    <QrcodeStream @error="onError" @detect="onDetect" />
   </div>
 </template>
 
@@ -178,16 +170,13 @@ pnpm run release
 
 Published under the [MIT](/LICENSE) license.
 
-
 <!-- Badges -->
+
 [npm-version-src]: https://img.shields.io/npm/v/nuxt-qrcode/latest.svg?style=flat&colorA=020420&colorB=00DC82
 [npm-version-href]: https://npmjs.com/package/nuxt-qrcode
-
 [npm-downloads-src]: https://img.shields.io/npm/dm/nuxt-qrcode.svg?style=flat&colorA=020420&colorB=00DC82
 [npm-downloads-href]: https://npm.chart.dev/nuxt-qrcode
-
 [license-src]: https://img.shields.io/npm/l/nuxt-qrcode.svg?style=flat&colorA=020420&colorB=00DC82
 [license-href]: https://npmjs.com/package/nuxt-qrcode
-
 [nuxt-src]: https://img.shields.io/badge/Nuxt-020420?logo=nuxt.js
 [nuxt-href]: https://nuxt.com

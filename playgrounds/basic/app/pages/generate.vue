@@ -1,25 +1,15 @@
 <template>
   <div class="container">
     <label>
-      <input v-model="invert" type="checkbox">
+      <input v-model="invert" type="checkbox" />
       Inverted
     </label>
     <select v-model="variant">
-      <option value="default">
-        Default
-      </option>
-      <option value="dots">
-        Dots
-      </option>
-      <option value="circle">
-        Circle
-      </option>
-      <option value="pixelated">
-        Pixelated
-      </option>
-      <option value="rounded">
-        Rounded
-      </option>
+      <option value="default">Default</option>
+      <option value="dots">Dots</option>
+      <option value="circle">Circle</option>
+      <option value="pixelated">Pixelated</option>
+      <option value="rounded">Rounded</option>
     </select>
     <input
       v-if="variant === 'dots' || variant === 'circle' || variant === 'rounded'"
@@ -28,9 +18,9 @@
       min="0"
       max="1"
       step="0.05"
-    >
-    <input v-model="text" style="width: 100%;">
-    <br>
+    />
+    <input v-model="text" style="width: 100%" />
+    <br />
     <Qrcode
       class="qr-code"
       :value="text"

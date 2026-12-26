@@ -10,11 +10,7 @@ const { header } = useAppConfig() as { header: any }
 </script>
 
 <template>
-  <UHeader
-    :ui="{ center: 'flex-1' }"
-    :to="header.to"
-    :title="header.title"
-  >
+  <UHeader :ui="{ center: 'flex-1' }" :to="header.to" :title="header.title">
     <UNavigationMenu :items="links" variant="link" class="w-full justify-center" />
 
     <template #left>
@@ -34,10 +30,7 @@ const { header } = useAppConfig() as { header: any }
     </template>
 
     <template #body>
-      <UContentNavigation
-        highlight
-        :navigation="navigation"
-      />
+      <UContentNavigation highlight :navigation="navigation" />
     </template>
 
     <template #right>

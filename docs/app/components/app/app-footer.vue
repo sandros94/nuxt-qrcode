@@ -6,11 +6,13 @@ const { footer } = useAppConfig() as { footer: any }
   <UFooter>
     <template #left>
       <p>
-        This site is powered by <a
+        This site is powered by
+        <a
           href="https://www.netlify.com/"
           target="_blank"
           class="underline text-sm text-highlighted"
-        >Netlify</a>
+          >Netlify</a
+        >
       </p>
     </template>
 

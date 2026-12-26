@@ -1,8 +1,9 @@
 <!-- eslint-disable no-useless-escape -->
 <script setup lang="ts">
 import json5 from 'json5'
-import { kebabCase, pascalCase } from 'scule'
 import { hash } from 'ohash'
+import { kebabCase, pascalCase } from 'scule'
+
 import { get, set } from '#ui/utils'
 
 const props = defineProps<{
@@ -42,10 +43,14 @@ const component = computed(() =>
     : undefined,
 )
 
-const componentProps = reactive({ ...(props.props || {}) })
+const componentProps = reactive({ ...props.props })
 const componentEvents = reactive({
-  ...Object.fromEntries((props.model || []).map(key => [`onUpdate:${key}`, (e: any) => setComponentProp(key, e)])),
-  ...(componentProps.modelValue ? { [`onUpdate:modelValue`]: (e: any) => setComponentProp('modelValue', e) } : {}),
+  ...Object.fromEntries(
+    (props.model || []).map((key) => [`onUpdate:${key}`, (e: any) => setComponentProp(key, e)]),
+  ),
+  ...(componentProps.modelValue
+    ? { [`onUpdate:modelValue`]: (e: any) => setComponentProp('modelValue', e) }
+    : {}),
 })
 
 function getComponentProp(name: string) {
@@ -61,15 +66,19 @@ const meta = computed(() => metaState.value[componentName.value])
 await fetchComponentMeta(componentName.value)
 
 function mapKeys(obj: object, parentKey = ''): any {
-  return Object.entries(obj || {}).flatMap(([key, value]: [string, any]) => {
-    if (typeof value === 'object' && !Array.isArray(value)) {
-      return mapKeys(value, key)
-    }
+  return Object.entries(obj || {})
+    .flatMap(([key, value]: [string, any]) => {
+      if (typeof value === 'object' && !Array.isArray(value)) {
+        return mapKeys(value, key)
+      }
 
-    const fullKey = parentKey ? `${parentKey}.${key}` : key
+      const fullKey = parentKey ? `${parentKey}.${key}` : key
 
-    return !props.ignore?.includes(fullKey) && !props.hide?.includes(fullKey) ? fullKey : undefined
-  }).filter(Boolean)
+      return !props.ignore?.includes(fullKey) && !props.hide?.includes(fullKey)
+        ? fullKey
+        : undefined
+    })
+    .filter(Boolean)
 }
 
 const options = computed(() => {
@@ -112,7 +121,7 @@ const code = computed(() => {
       code += `const ${key === 'modelValue' ? 'value' : key} = ref(${json5.stringify(componentProps[key], null, 2).replace(/,([ |\t\n]+[}|\]])/g, '$1')})
 `
     }
-    code += `<\/script>
+    code += `</${'script'}>
 `
   }
 
@@ -146,14 +155,15 @@ const code = computed(() => {
       }
 
       code += value ? ` ${keyName}` : ` :${key}="false"`
-    }
-    else if (typeof value === 'object') {
-      const parsedValue = !props.external?.includes(key) ? json5.stringify(value, null, 2).replace(/,([ |\t\n]+[}|\])])/g, '$1') : key
+    } else if (typeof value === 'object') {
+      const parsedValue = !props.external?.includes(key)
+        ? json5.stringify(value, null, 2).replace(/,([ |\t\n]+[}|\])])/g, '$1')
+        : key
 
       code += ` :${keyName}="${parsedValue}"`
-    }
-    else {
-      const propDefault = prop && (prop.default ?? prop.tags?.find((tag: any) => tag.name === 'defaultValue')?.text)
+    } else {
+      const propDefault =
+        prop && (prop.default ?? prop.tags?.find((tag: any) => tag.name === 'defaultValue')?.text)
       if (propDefault === value) {
         continue
       }
@@ -167,8 +177,7 @@ const code = computed(() => {
     for (const [key, value] of Object.entries(props.slots)) {
       if (key === 'default') {
         code += props.slots.default
-      }
-      else {
+      } else {
         code += `
   <template #${key}>
     ${value}
@@ -176,8 +185,7 @@ const code = computed(() => {
       }
     }
     code += (Object.keys(props.slots).length > 1 ? '\n' : '') + `</${componentName.value}>`
-  }
-  else {
+  } else {
     code += ` />`
   }
   code += `\n</template>
@@ -192,18 +200,23 @@ const code = computed(() => {
   return code
 })
 
-const codeKey = computed(() => `component-code-${componentName.value}-${hash({ props: componentProps, slots: props.slots })}`)
-const { data: ast } = useAsyncData(
-  codeKey,
-  async () => parseMarkdown(code.value),
-  { lazy: import.meta.client, watch: [code] },
+const codeKey = computed(
+  () =>
+    `component-code-${componentName.value}-${hash({ props: componentProps, slots: props.slots })}`,
 )
+const { data: ast } = useAsyncData(codeKey, async () => parseMarkdown(code.value), {
+  lazy: import.meta.client,
+  watch: [code],
+})
 </script>
 
 <template>
   <div class="my-5">
     <div>
-      <div v-if="options.length" class="flex items-center gap-2.5 border border-muted border-b-0 relative rounded-t-[calc(var(--ui-radius)*1.5)] px-4 py-2.5 overflow-x-auto">
+      <div
+        v-if="options.length"
+        class="flex items-center gap-2.5 border border-muted border-b-0 relative rounded-t-[calc(var(--ui-radius)*1.5)] px-4 py-2.5 overflow-x-auto"
+      >
         <template v-for="option in options" :key="option.name">
           <UFormField
             :label="option.label"
@@ -228,12 +241,15 @@ const { data: ast } = useAsyncData(
               :ui="{ itemLeadingChip: 'size-2' }"
               @update:model-value="setComponentProp(option.name, $event)"
             >
-              <template v-if="option.name.toLowerCase().endsWith('color')" #leading="{ modelValue, ui }">
+              <template
+                v-if="option.name.toLowerCase().endsWith('color')"
+                #leading="{ modelValue, ui }"
+              >
                 <UChip
                   v-if="modelValue"
                   inset
                   standalone
-                  :color="(modelValue as any)"
+                  :color="modelValue as any"
                   :size="ui.itemLeadingChipSize() as any"
                   class="size-2"
                 />
@@ -241,7 +257,11 @@ const { data: ast } = useAsyncData(
             </USelectMenu>
             <UInput
               v-else
-              :type="option.type?.includes('number') && !option.type?.includes('number[]') ? 'number' : 'text'"
+              :type="
+                option.type?.includes('number') && !option.type?.includes('number[]')
+                  ? 'number'
+                  : 'text'
+              "
               :model-value="getComponentProp(option.name)"
               color="neutral"
               variant="soft"
@@ -252,7 +272,11 @@ const { data: ast } = useAsyncData(
         </template>
       </div>
 
-      <div v-if="component" class="flex justify-center border border-b-0 border-muted relative p-4 z-1" :class="[!options.length && 'rounded-t-[calc(var(--ui-radius)*1.5)]', props.class]">
+      <div
+        v-if="component"
+        class="flex justify-center border border-b-0 border-muted relative p-4 z-1"
+        :class="[!options.length && 'rounded-t-[calc(var(--ui-radius)*1.5)]', props.class]"
+      >
         <component :is="component" v-bind="{ ...componentProps, ...componentEvents }">
           <template v-for="slot in Object.keys(slots || {})" :key="slot" #[slot]>
             <MDCSlot :name="slot" unwrap="div">

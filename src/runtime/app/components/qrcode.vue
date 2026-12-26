@@ -1,12 +1,13 @@
 <script lang="ts">
-import type { QrCodeGenerateResult } from 'uqr'
-import { defu } from 'defu'
 import { reactivePick } from '@vueuse/core'
+import { defu } from 'defu'
+import type { QrCodeGenerateResult } from 'uqr'
 import { encode } from 'uqr'
 
 import { computed, toRef, h, useAttrs, useRuntimeConfig } from '#imports'
 import { renderSVGBody } from '#qrcode/utils/qrcode/svg/render'
 import { getSize } from '#qrcode/utils/qrcode/svg/utils'
+
 import type { RenderSVGOptions } from '../../types'
 
 export interface QrcodeProps extends Omit<RenderSVGOptions, 'onEncoded'> {
@@ -53,7 +54,7 @@ const SVG = computed(() => {
 
   const result = encode(toRef(() => props.value).value, {
     ...opts,
-    onEncoded: qr => emits('encoded', qr),
+    onEncoded: (qr) => emits('encoded', qr),
   })
   const s = getSize(result.size, pixelSize)
 

@@ -1,13 +1,11 @@
 <script lang="ts">
-import type {
-  QrcodeStreamProps as _QrcodeStreamProps,
-  EmittedError,
-} from 'vue-qrcode-reader'
-import { QrcodeStream } from 'vue-qrcode-reader'
 import type { VNode } from 'vue'
+import type { QrcodeStreamProps as _QrcodeStreamProps, EmittedError } from 'vue-qrcode-reader'
+import { QrcodeStream } from 'vue-qrcode-reader'
 
 import { ClientOnly } from '#components'
 import { computed, useRuntimeConfig } from '#imports'
+
 import type { BarcodeFormat, DetectedBarcode } from '../../types'
 
 export interface QrcodeStreamProps extends Omit<_QrcodeStreamProps, 'formats'> {
@@ -34,8 +32,8 @@ const props = defineProps<QrcodeStreamProps>()
 const emits = defineEmits<QrcodeStreamEmits>()
 defineSlots<QrcodeStreamSlots>()
 
-const resolvedFormats = computed(() =>
-  (props.formats || useRuntimeConfig().public.qrcode.reader.formats) as any,
+const resolvedFormats = computed(
+  () => (props.formats || useRuntimeConfig().public.qrcode.reader.formats) as any,
 )
 </script>
 
@@ -48,10 +46,10 @@ const resolvedFormats = computed(() =>
     <QrcodeStream
       v-bind="{ ...$attrs, ...$props }"
       :formats="resolvedFormats"
-      @detect="br => emits('detect', br)"
-      @camera-on="cap => emits('camera-on', cap)"
+      @detect="(br) => emits('detect', br)"
+      @camera-on="(cap) => emits('camera-on', cap)"
       @camera-off="() => emits('camera-off')"
-      @error="err => emits('error', err)"
+      @error="(err) => emits('error', err)"
     >
       <template #default="sProps">
         <slot v-bind="sProps" />

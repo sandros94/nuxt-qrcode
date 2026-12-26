@@ -1,7 +1,6 @@
 import type { encode } from 'uqr'
-import type {
-  SVGVariant,
-} from './render'
+
+import type { SVGVariant } from './render'
 import {
   renderDefaultPixel,
   renderDotPixel,

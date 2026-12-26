@@ -7,11 +7,7 @@
       cameras and then pick the one you need based on it's device ID:
 
       <select v-model="selectedCamera">
-        <option
-          v-for="camera in cameras"
-          :key="camera.label"
-          :value="camera"
-        >
+        <option v-for="camera in cameras" :key="camera.label" :value="camera">
           {{ camera.label }}
         </option>
       </select>
@@ -22,11 +18,7 @@
       flavor:
 
       <select v-model="track">
-        <option
-          v-for="{ label, value } in trackOptions"
-          :key="label"
-          :value="value"
-        >
+        <option v-for="{ label, value } in trackOptions" :key="label" :value="value">
           {{ label }}
         </option>
       </select>
@@ -35,18 +27,14 @@
     <p>
       By default only QR-codes are detected but a variety of other barcode formats are also
       supported. You can select one or multiple but the more you select the more expensive scanning
-      becomes: <br>
+      becomes: <br />
 
       <span
         v-for="option in Object.keys(availableFormats)"
         :key="option"
         class="barcode-format-checkbox"
       >
-        <input
-          :id="option"
-          v-model="availableFormats[option as BarcodeFormat]"
-          type="checkbox"
-        >
+        <input :id="option" v-model="availableFormats[option as BarcodeFormat]" type="checkbox" />
         <label :for="option">{{ option }}</label>
       </span>
     </p>
@@ -55,9 +43,7 @@
       {{ error }}
     </p>
 
-    <p class="decode-result">
-      Last result: <b>{{ result }}</b>
-    </p>
+    <p class="decode-result">Last result: <b>{{ result }}</b></p>
 
     <div>
       <QrcodeStream
@@ -67,12 +53,7 @@
         @error="onError"
         @detect="onDetect"
       />
-      <p
-        v-else
-        class="error"
-      >
-        No cameras on this device
-      </p>
+      <p v-else class="error">No cameras on this device</p>
     </div>
   </div>
 </template>
@@ -80,20 +61,13 @@
 <script setup lang="ts">
 import type { BarcodeFormat, DetectedBarcode } from 'nuxt-qrcode'
 
-const {
-  availableFormats,
-  cameras,
-  selectedCamera,
-  formats,
-  trackOptions,
-  track,
-} = useQrcodeRead()
+const { availableFormats, cameras, selectedCamera, formats, trackOptions, track } = useQrcodeRead()
 
 const result = ref<string[]>()
 const error = ref('')
 
 function onDetect(detectedCodes: DetectedBarcode[]) {
-  result.value = detectedCodes.map(code => code.rawValue)
+  result.value = detectedCodes.map((code) => code.rawValue)
 }
 
 function onError(err: Error) {
@@ -101,26 +75,20 @@ function onError(err: Error) {
 
   if (err.name === 'NotAllowedError') {
     error.value += 'you need to grant camera access permission'
-  }
-  else if (err.name === 'NotFoundError') {
+  } else if (err.name === 'NotFoundError') {
     error.value += 'no camera on this device'
-  }
-  else if (err.name === 'NotSupportedError') {
+  } else if (err.name === 'NotSupportedError') {
     error.value += 'secure context required (HTTPS, localhost)'
-  }
-  else if (err.name === 'NotReadableError') {
+  } else if (err.name === 'NotReadableError') {
     error.value += 'is the camera already in use?'
-  }
-  else if (err.name === 'OverconstrainedError') {
+  } else if (err.name === 'OverconstrainedError') {
     error.value += 'installed cameras are not suitable'
-  }
-  else if (err.name === 'StreamApiNotSupportedError') {
+  } else if (err.name === 'StreamApiNotSupportedError') {
     error.value += 'Stream API is not supported in this browser'
-  }
-  else if (err.name === 'InsecureContextError') {
-    error.value += 'Camera access is only permitted in secure context. Use HTTPS or localhost rather than HTTP.'
-  }
-  else {
+  } else if (err.name === 'InsecureContextError') {
+    error.value +=
+      'Camera access is only permitted in secure context. Use HTTPS or localhost rather than HTTP.'
+  } else {
     error.value += err.message
   }
 }

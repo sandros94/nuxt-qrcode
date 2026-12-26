@@ -1,10 +1,11 @@
 import { fileURLToPath } from 'node:url'
-import { describe, it, expect } from 'vitest'
+
 import { $fetch, setup } from '@nuxt/test-utils/e2e'
+import { describe, it, expect } from 'vitest'
 
 describe('playground e2e', async () => {
   await setup({
-    rootDir: fileURLToPath(new URL('../../playground', import.meta.url)),
+    rootDir: fileURLToPath(new URL('../../playgrounds/basic', import.meta.url)),
   })
 
   describe('POST /api/generate', () => {
@@ -17,10 +18,10 @@ describe('playground e2e', async () => {
     })
 
     it('returns valid base64 that decodes to svg', async () => {
-      const data = await $fetch('/api/generate', {
+      const data = (await $fetch('/api/generate', {
         method: 'POST',
         body: { data: 'test' },
-      }) as string
+      })) as string
       const base64 = data.replace('data:image/svg+xml;base64,', '')
       const decoded = atob(base64)
       expect(decoded).toContain('<svg')

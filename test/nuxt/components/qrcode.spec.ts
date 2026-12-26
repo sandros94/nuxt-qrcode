@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, it, expect } from 'vitest'
+
 import Qrcode from '../../../src/runtime/app/components/qrcode.vue'
 
 describe('Qrcode component', () => {

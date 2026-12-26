@@ -1,10 +1,7 @@
 import type { encode } from 'uqr'
-import type {
-  SVGVariant,
-} from './render'
-import {
-  renderUtils,
-} from './utils'
+
+import type { SVGVariant } from './render'
+import { renderUtils } from './utils'
 import {
   renderCircleMarkerOuter,
   renderCircleMarkerInner,

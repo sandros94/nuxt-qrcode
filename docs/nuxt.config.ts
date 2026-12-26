@@ -1,7 +1,8 @@
 import { createResolver } from '@nuxt/kit'
+
 import pkg from '../package.json'
 
-const { resolve } = createResolver(import.meta.url)
+const resolver = createResolver(import.meta.url)
 
 export default defineNuxtConfig({
   modules: [
@@ -12,10 +13,14 @@ export default defineNuxtConfig({
     'nuxt-llms',
     '@nuxtjs/plausible',
     'nuxt-component-meta',
-    '@nuxtjs/plausible',
     (_, nuxt) => {
       nuxt.hook('components:dirs', (dirs) => {
-        dirs.unshift({ path: resolve('./app/components/content/examples'), pathPrefix: false, prefix: '', global: true })
+        dirs.unshift({
+          path: resolver.resolve('./app/components/content/examples'),
+          pathPrefix: false,
+          prefix: '',
+          global: true,
+        })
       })
     },
   ],
@@ -44,9 +49,7 @@ export default defineNuxtConfig({
     },
   },
 
-  css: [
-    '~/assets/css/main.css',
-  ],
+  css: ['~/assets/css/main.css'],
 
   site: {
     name: 'Nuxt QRCode - Docs',
@@ -54,7 +57,7 @@ export default defineNuxtConfig({
 
   content: {
     experimental: {
-      nativeSqlite: true,
+      sqliteConnector: 'native',
     },
     build: {
       markdown: {
@@ -93,19 +96,14 @@ export default defineNuxtConfig({
 
   nitro: {
     prerender: {
-      routes: [
-        '/',
-      ],
+      routes: ['/'],
       crawlLinks: true,
     },
   },
 
   vite: {
     optimizeDeps: {
-      include: [
-        'extend',
-        '@plausible-analytics/tracker',
-      ],
+      include: ['extend', '@plausible-analytics/tracker'],
     },
   },
 
@@ -120,7 +118,7 @@ export default defineNuxtConfig({
       '@nuxtjs/seo',
       'nuxt/dist',
       'nuxt-og-image',
-      resolve('./app/components'),
+      resolver.resolve('./app/components'),
     ],
     metaFields: {
       type: false,

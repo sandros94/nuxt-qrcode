@@ -1,14 +1,9 @@
 <template>
   <div>
     <div v-if="!state.error">
-      <QrcodeStream
-        @error="onError"
-        @detect="onDetect"
-      />
+      <QrcodeStream @error="onError" @detect="onDetect" />
       <div class="pt-4">
-        <h5>
-          Scanned QRCodes:
-        </h5>
+        <h5>Scanned QRCodes:</h5>
         <ul v-if="result" class="list-disc pl-4">
           <li v-for="(r, i) in result" :key="i">
             <span class="text-wrap wrap-anywhere">
@@ -22,9 +17,7 @@
       <h3>
         {{ state.errorMsg }}
       </h3>
-      <button @click="state.error = false">
-        reset
-      </button>
+      <button @click="state.error = false">reset</button>
     </div>
   </div>
 </template>

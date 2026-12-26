@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
-import { dirname, join } from 'pathe'
+
 import { defineNuxtModule, addTemplate, addServerHandler, createResolver } from '@nuxt/kit'
+import { dirname, join } from 'pathe'
 
 export default defineNuxtModule({
   meta: {
@@ -20,12 +21,11 @@ export default defineNuxtModule({
       await updateOutput('export default {}')
     }
 
-    async function fetchComponent(component: string | any) {
+    async function fetchComponent(component: any) {
       if (typeof component === 'string') {
         if (components[component]) {
           component = components[component]
-        }
-        else {
+        } else {
           component = Object.entries(components).find(
             ([, comp]: any) => comp.filePath === component,
           )
@@ -49,8 +49,7 @@ export default defineNuxtModule({
     }
     const getStringifiedComponents = () => JSON.stringify(components, null, 2)
 
-    const getVirtualModuleContent = () =>
-      `export default ${getStringifiedComponents()}`
+    const getVirtualModuleContent = () => `export default ${getStringifiedComponents()}`
 
     async function updateOutput(content?: string) {
       const path = outputPath + '.mjs'
@@ -69,11 +68,14 @@ export default defineNuxtModule({
 
     nuxt.hook('components:extend', async (_components) => {
       components = _components
-        .filter(v => v.shortPath.includes('components/content/examples/'))
-        .reduce((acc, component) => {
-          acc[component.pascalName] = component
-          return acc
-        }, {} as Record<string, any>)
+        .filter((v) => v.shortPath.includes('components/content/examples/'))
+        .reduce(
+          (acc, component) => {
+            acc[component.pascalName] = component
+            return acc
+          },
+          {} as Record<string, any>,
+        )
       await stubOutput()
     })
 
@@ -99,11 +101,7 @@ export default defineNuxtModule({
           _configResolved = config
         },
         async handleHotUpdate({ file }: { file: any }) {
-          if (
-            Object.entries(components).some(
-              ([, comp]: any) => comp.filePath === file,
-            )
-          ) {
+          if (Object.entries(components).some(([, comp]: any) => comp.filePath === file)) {
             await fetchComponent(file)
             await updateOutput()
           }
@@ -114,10 +112,7 @@ export default defineNuxtModule({
     nuxt.hook('nitro:config', (nitroConfig) => {
       nitroConfig.virtual = nitroConfig.virtual || {}
       nitroConfig.virtual['#component-example/nitro'] = () =>
-        readFileSync(
-          join(nuxt.options.buildDir, '/component-example.mjs'),
-          'utf-8',
-        )
+        readFileSync(join(nuxt.options.buildDir, '/component-example.mjs'), 'utf-8')
     })
 
     addServerHandler({

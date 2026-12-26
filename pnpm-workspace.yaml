@@ -1,19 +1,34 @@
 packages:
-  - ./
   - docs
-  - playground
+  - 'playgrounds/*'
 
-ignoredBuiltDependencies:
-  - '@parcel/watcher'
-  - '@tailwindcss/oxide'
-  - '@vercel/speed-insights'
-  - esbuild
-  - unrs-resolver
-  - vue-demi
+catalog:
+  nuxt: ^4.7.1
+  vite: ^8.4.0
+  vue: ^3.5.48
 
-onlyBuiltDependencies:
-  - better-sqlite3
-  - puppeteer
-  - sharp
+patchedDependencies:
+  # Keep the default Nuxt export in development stubs.
+  '@nuxt/module-builder@1.0.4': patches/@nuxt__module-builder@1.0.4.patch
 
-ignoreWorkspaceRootCheck: true
+minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude:
+  - 'h3'
+  - 'nitro'
+  - 'nuxt'
+  - '@nuxt/*'
+  - 'srvx'
+
+allowBuilds:
+  esbuild: false
+  'sharp@0.34.5': true
+  simple-git-hooks: true
+  vue-demi: false
+
+permissions:
+  '@nuxtjs/sitemap':
+    skills: false
+  '@vitejs/devtools-kit':
+    skills: false
+  nuxt-og-image:
+    skills: false

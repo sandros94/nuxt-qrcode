@@ -8,9 +8,7 @@
       />
     </div>
     <div class="pt-4">
-      <h5>
-        Scanned QRCodes: {{ isDropping ? 'Dropping...' : '' }}
-      </h5>
+      <h5>Scanned QRCodes: {{ isDropping ? 'Dropping...' : '' }}</h5>
       <ul v-if="result" class="list-disc pl-4">
         <li v-for="(r, i) in result" :key="i">
           <span class="text-wrap wrap-anywhere">

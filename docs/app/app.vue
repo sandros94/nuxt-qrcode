@@ -1,7 +1,9 @@
 <script setup lang="ts">
-const { seo, toaster } = useAppConfig() as { seo?: any, toaster?: any }
+const { seo, toaster } = useAppConfig() as { seo?: any; toaster?: any }
 
-const { data: navigation } = await useAsyncData('navigation', () => queryCollectionNavigation('docs'))
+const { data: navigation } = await useAsyncData('navigation', () =>
+  queryCollectionNavigation('docs'),
+)
 const { data: files } = useLazyAsyncData('search', () => queryCollectionSearchSections('docs'), {
   server: false,
 })
@@ -9,12 +11,8 @@ const { data: files } = useLazyAsyncData('search', () => queryCollectionSearchSe
 provide('navigation', navigation)
 
 useHead({
-  meta: [
-    { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-  ],
-  link: [
-    { rel: 'icon', href: '/favicon.svg' },
-  ],
+  meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
+  link: [{ rel: 'icon', href: '/favicon.svg' }],
   htmlAttrs: {
     lang: 'en',
   },
@@ -42,10 +40,7 @@ useSeoMeta({
     <AppFooter />
 
     <ClientOnly>
-      <LazyUContentSearch
-        :files="files"
-        :navigation="navigation"
-      />
+      <LazyUContentSearch :files="files" :navigation="navigation" />
     </ClientOnly>
   </UApp>
 </template>

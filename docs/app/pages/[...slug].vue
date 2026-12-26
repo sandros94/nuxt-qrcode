@@ -7,10 +7,12 @@ definePageMeta({
 })
 
 const route = useRoute()
-const { toc, seo } = useAppConfig() as { toc?: any, seo?: any }
+const { toc, seo } = useAppConfig() as { toc?: any; seo?: any }
 const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
 
-const { data: page } = await useAsyncData(route.path, () => queryCollection('docs').path(route.path).first())
+const { data: page } = await useAsyncData(route.path, () =>
+  queryCollection('docs').path(route.path).first(),
+)
 if (!page.value) {
   throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
 }
@@ -55,10 +57,7 @@ const links = computed(() => {
     />
 
     <UPageBody>
-      <ContentRenderer
-        v-if="page"
-        :value="page"
-      />
+      <ContentRenderer v-if="page" :value="page" />
 
       <USeparator v-if="surround?.length" />
 
@@ -67,27 +66,15 @@ const links = computed(() => {
 
     <ClientOnly>
       <Teleport v-if="page?.body?.toc?.links?.length" to="#aside-toc">
-        <UContentToc
-          :title="toc?.title"
-          :links="page.body?.toc?.links"
-        >
-          <template
-            v-if="toc?.bottom"
-            #bottom
-          >
+        <UContentToc :title="toc?.title" :links="page.body?.toc?.links">
+          <template v-if="toc?.bottom" #bottom>
             <div
               class="hidden lg:block space-y-6"
               :class="{ 'mt-6!': page.body?.toc?.links?.length }"
             >
-              <USeparator
-                v-if="page.body?.toc?.links?.length"
-                type="dashed"
-              />
+              <USeparator v-if="page.body?.toc?.links?.length" type="dashed" />
 
-              <UPageLinks
-                :title="toc.bottom.title"
-                :links="links"
-              />
+              <UPageLinks :title="toc.bottom.title" :links="links" />
             </div>
           </template>
         </UContentToc>

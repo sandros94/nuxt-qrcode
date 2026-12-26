@@ -1,10 +1,10 @@
 <script lang="ts">
-import type {
-  QrcodeCaptureProps as _QrcodeCaptureProps,
-} from 'vue-qrcode-reader'
-import type { BarcodeFormat, DetectedBarcode } from '../../types'
+import type { QrcodeCaptureProps as _QrcodeCaptureProps } from 'vue-qrcode-reader'
 import { QrcodeCapture } from 'vue-qrcode-reader'
+
 import { computed, useRuntimeConfig } from '#imports'
+
+import type { BarcodeFormat, DetectedBarcode } from '../../types'
 
 export interface QrcodeCaptureProps extends Omit<_QrcodeCaptureProps, 'formats'> {
   formats?: BarcodeFormat[]
@@ -21,8 +21,8 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<QrcodeCaptureProps>()
 const emit = defineEmits<QrcodeCaptureEmits>()
 
-const resolvedFormats = computed(() =>
-  (props.formats || useRuntimeConfig().public.qrcode.reader.formats) as any,
+const resolvedFormats = computed(
+  () => (props.formats || useRuntimeConfig().public.qrcode.reader.formats) as any,
 )
 </script>
 

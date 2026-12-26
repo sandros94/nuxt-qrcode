@@ -22,12 +22,14 @@ export default defineAppConfig({
     to: '/',
     search: true,
     colorMode: true,
-    links: [{
-      'icon': 'i-simple-icons-github',
-      'to': 'https://github.com/sandros94/nuxt-qrcode',
-      'target': '_blank',
-      'aria-label': 'GitHub',
-    }],
+    links: [
+      {
+        'icon': 'i-simple-icons-github',
+        'to': 'https://github.com/sandros94/nuxt-qrcode',
+        'target': '_blank',
+        'aria-label': 'GitHub',
+      },
+    ],
   },
   footer: {
     credits: `Copyright © ${new Date().getFullYear()}`,
@@ -38,7 +40,8 @@ export default defineAppConfig({
         'to': 'https://github.com/sandros94/nuxt-qrcode',
         'target': '_blank',
         'aria-label': 'Nuxt QRCode',
-      }, {
+      },
+      {
         'icon': 'i-simple-icons-bluesky',
         'to': 'https://bsky.app/profile/sandros94.com',
         'target': '_blank',

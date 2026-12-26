@@ -1,13 +1,38 @@
-import { describe, it, expect } from 'vitest'
 import { encode } from 'uqr'
-import type { SVGVariant } from '../../src/runtime/utils/qrcode/svg/render'
-import { renderDefaultPixel, renderDefaultMarkerOuter, renderDefaultMarkerInner } from '../../src/runtime/utils/qrcode/svg/variants/default'
-import { renderDotPixel, renderDotMarkerOuter, renderDotMarkerInner, createDotPixel } from '../../src/runtime/utils/qrcode/svg/variants/dots'
-import { renderCircleMarkerOuter, renderCircleMarkerInner } from '../../src/runtime/utils/qrcode/svg/variants/circle'
-import { renderRoundedPixel, renderRoundedMarkerOuter, renderRoundedMarkerInner } from '../../src/runtime/utils/qrcode/svg/variants/rounded'
-import { renderPixelatedPixel, renderPixelatedMarkerOuter, renderPixelatedMarkerInner } from '../../src/runtime/utils/qrcode/svg/variants/pixelated'
+import { describe, it, expect } from 'vitest'
+
+import {
+  renderMarkers,
+  markerOuterVariants,
+  markerInnerVariants,
+} from '../../src/runtime/utils/qrcode/svg/markers'
 import { renderPixels } from '../../src/runtime/utils/qrcode/svg/pixels'
-import { renderMarkers, markerOuterVariants, markerInnerVariants } from '../../src/runtime/utils/qrcode/svg/markers'
+import type { SVGVariant } from '../../src/runtime/utils/qrcode/svg/render'
+import {
+  renderCircleMarkerOuter,
+  renderCircleMarkerInner,
+} from '../../src/runtime/utils/qrcode/svg/variants/circle'
+import {
+  renderDefaultPixel,
+  renderDefaultMarkerOuter,
+  renderDefaultMarkerInner,
+} from '../../src/runtime/utils/qrcode/svg/variants/default'
+import {
+  renderDotPixel,
+  renderDotMarkerOuter,
+  renderDotMarkerInner,
+  createDotPixel,
+} from '../../src/runtime/utils/qrcode/svg/variants/dots'
+import {
+  renderPixelatedPixel,
+  renderPixelatedMarkerOuter,
+  renderPixelatedMarkerInner,
+} from '../../src/runtime/utils/qrcode/svg/variants/pixelated'
+import {
+  renderRoundedPixel,
+  renderRoundedMarkerOuter,
+  renderRoundedMarkerInner,
+} from '../../src/runtime/utils/qrcode/svg/variants/rounded'
 
 const testResult = encode('TEST', { border: 1 })
 

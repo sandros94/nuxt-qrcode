@@ -1,17 +1,12 @@
 <template>
   <div>
     <div v-if="!state.error">
-      <QrcodeStream
-        @error="onError"
-        @detect="onDetect"
-      />
+      <QrcodeStream @error="onError" @detect="onDetect" />
       <div v-if="result">
-        <h5>
-          Scanned QRCodes
-        </h5>
+        <h5>Scanned QRCodes</h5>
         <ul>
           <li v-for="(r, i) in result" :key="i">
-            <code style="text-wrap: wrap; overflow-wrap: anywhere;">
+            <code style="text-wrap: wrap; overflow-wrap: anywhere">
               {{ r }}
             </code>
           </li>
@@ -22,9 +17,7 @@
       <h3>
         {{ state.errorMsg }}
       </h3>
-      <button @click="state.error = false">
-        reset
-      </button>
+      <button @click="state.error = false">reset</button>
     </div>
   </div>
 </template>
@@ -39,7 +32,7 @@ const state = reactive({
 })
 
 function onDetect(detectedCodes: DetectedBarcode[]) {
-  result.value = detectedCodes.map(code => code.rawValue)
+  result.value = detectedCodes.map((code) => code.rawValue)
 }
 
 function onError(err: Error) {

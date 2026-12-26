@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+
+import { base64Encode } from '../../src/runtime/utils'
 import {
   getColors,
   getSize,
@@ -10,7 +12,6 @@ import {
   DEFAULT_PADDING,
   DEFAULT_PIXEL_SIZE,
 } from '../../src/runtime/utils/qrcode/svg/utils'
-import { base64Encode } from '../../src/runtime/utils'
 
 describe('base64Encode', () => {
   it('encodes a simple string', () => {

@@ -1,4 +1,5 @@
 import type { QrCodeGenerateResult, QrCodeGenerateSvgOptions } from 'uqr'
+
 import type { RenderSVGOptions, SVGVariant } from './render'
 
 export function getColors(options: QrCodeGenerateSvgOptions) {
@@ -9,7 +10,10 @@ export function getColors(options: QrCodeGenerateSvgOptions) {
   }
 }
 
-export function getSize(size: QrCodeGenerateResult['size'], pixelSize: number = DEFAULT_PIXEL_SIZE) {
+export function getSize(
+  size: QrCodeGenerateResult['size'],
+  pixelSize: number = DEFAULT_PIXEL_SIZE,
+) {
   return {
     height: size * pixelSize,
     width: size * pixelSize,
@@ -17,9 +21,9 @@ export function getSize(size: QrCodeGenerateResult['size'], pixelSize: number = 
 }
 
 export function getRadius(radius: RenderSVGOptions['radius'], defRadius: number = DEFAULT_RADIUS) {
-  const pixelRadius = typeof radius === 'number' ? radius : radius?.pixel ?? defRadius
-  const outer = typeof radius === 'number' ? radius : radius?.marker ?? defRadius
-  const inner = typeof radius === 'number' ? radius : radius?.inner ?? outer
+  const pixelRadius = typeof radius === 'number' ? radius : (radius?.pixel ?? defRadius)
+  const outer = typeof radius === 'number' ? radius : (radius?.marker ?? defRadius)
+  const inner = typeof radius === 'number' ? radius : (radius?.inner ?? outer)
 
   return {
     pixelRadius,
@@ -30,7 +34,10 @@ export function getRadius(radius: RenderSVGOptions['radius'], defRadius: number 
   }
 }
 
-export function getVariant(variant: RenderSVGOptions['variant'], defVariant: SVGVariant = 'default') {
+export function getVariant(
+  variant: RenderSVGOptions['variant'],
+  defVariant: SVGVariant = 'default',
+) {
   const pixelVariant = typeof variant === 'string' ? variant : variant?.pixel || defVariant
   const outer = typeof variant === 'string' ? variant : variant?.marker || defVariant
   const inner = typeof variant === 'string' ? variant : variant?.inner || outer
@@ -62,22 +69,17 @@ export function renderUtils(qrSize: number, qrBorder: number) {
     value >= markerStart && value < markerStart + markerSize
 
   const isMarker = (row: number, col: number) =>
-    markerPositions.some(([x, y]) =>
-      isInMarkerRange(row, x!) && isInMarkerRange(col, y!),
-    )
+    markerPositions.some(([x, y]) => isInMarkerRange(row, x!) && isInMarkerRange(col, y!))
 
   const isMarkerCenter = (row: number, col: number) =>
-    markerPositions.some(([x, y]) =>
-      row >= x! + 2 && row <= x! + 4 && col >= y! + 2 && col <= y! + 4,
+    markerPositions.some(
+      ([x, y]) => row >= x! + 2 && row <= x! + 4 && col >= y! + 2 && col <= y! + 4,
     )
 
   return {
-    isTopLeft: (row: number, col: number) =>
-      row < markerSize && col < markerSize,
-    isTopRight: (row: number, col: number) =>
-      row < markerSize && col >= innerSize - markerSize,
-    isBottomLeft: (row: number, col: number) =>
-      row >= innerSize - markerSize && col < markerSize,
+    isTopLeft: (row: number, col: number) => row < markerSize && col < markerSize,
+    isTopRight: (row: number, col: number) => row < markerSize && col >= innerSize - markerSize,
+    isBottomLeft: (row: number, col: number) => row >= innerSize - markerSize && col < markerSize,
     isMarker,
     isMarkerCenter,
     markerPositions,

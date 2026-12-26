@@ -8,10 +8,7 @@ const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
   <UPage class="px-4 sm:px-6 lg:px-8">
     <template #left>
       <UPageAside class="lg:w-72">
-        <UContentNavigation
-          highlight
-          :navigation="navigation"
-        />
+        <UContentNavigation highlight :navigation="navigation" />
       </UPageAside>
     </template>
 

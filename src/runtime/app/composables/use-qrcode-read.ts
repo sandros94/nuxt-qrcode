@@ -1,6 +1,6 @@
 import { useDevicesList } from '@vueuse/core'
 import { defu } from 'defu'
-import type { DetectedBarcode, BarcodeFormat, BarcodeFormats } from '../../types'
+
 import {
   computed,
   reactive,
@@ -11,26 +11,51 @@ import {
   useRuntimeConfig,
 } from '#imports'
 
-const BARCODE_FORMATS = ['aztec', 'code_128', 'code_39', 'code_93', 'codabar', 'databar', 'databar_expanded', 'data_matrix', 'dx_film_edge', 'ean_13', 'ean_8', 'itf', 'maxi_code', 'micro_qr_code', 'pdf417', 'qr_code', 'rm_qr_code', 'upc_a', 'upc_e', 'linear_codes', 'matrix_codes', 'unknown'] as const
+import type { DetectedBarcode, BarcodeFormat, BarcodeFormats } from '../../types'
 
-export function useQrcodeRead(
-  {
-    formats,
-  }: {
-    formats?: Partial<BarcodeFormats>
-  } = {},
-) {
+const BARCODE_FORMATS = [
+  'aztec',
+  'code_128',
+  'code_39',
+  'code_93',
+  'codabar',
+  'databar',
+  'databar_expanded',
+  'data_matrix',
+  'dx_film_edge',
+  'ean_13',
+  'ean_8',
+  'itf',
+  'maxi_code',
+  'micro_qr_code',
+  'pdf417',
+  'qr_code',
+  'rm_qr_code',
+  'upc_a',
+  'upc_e',
+  'linear_codes',
+  'matrix_codes',
+  'unknown',
+] as const
+
+export function useQrcodeRead({
+  formats,
+}: {
+  formats?: Partial<BarcodeFormats>
+} = {}) {
   const defFormats = useRuntimeConfig().public.qrcode.reader.formats as BarcodeFormat[]
-  const defaultFormats = defFormats.reduce((result, option) => {
-    if (option in result) {
-      result[option] = true
-    }
-    else {
-      console.warn(`Unknown barcode format: ${option}`)
-      result.unknown = true
-    }
-    return result
-  }, Object.fromEntries(BARCODE_FORMATS.map(format => [format, false])) as BarcodeFormats)
+  const defaultFormats = defFormats.reduce(
+    (result, option) => {
+      if (option in result) {
+        result[option] = true
+      } else {
+        console.warn(`Unknown barcode format: ${option}`)
+        result.unknown = true
+      }
+      return result
+    },
+    Object.fromEntries(BARCODE_FORMATS.map((format) => [format, false])) as BarcodeFormats,
+  )
 
   const constraints = ref({ facingMode: 'environment' })
   const constraintOptions = [
@@ -43,9 +68,13 @@ export function useQrcodeRead(
   const { videoInputs: cameras } = useDevicesList({ constraints: { audio: false, video: true } })
   const selectedCamera = ref<MediaDeviceInfo | undefined>(undefined)
 
-  const availableFormats = reactive<BarcodeFormats>(defu<BarcodeFormats, BarcodeFormats[]>(formats, defaultFormats))
+  const availableFormats = reactive<BarcodeFormats>(
+    defu<BarcodeFormats, BarcodeFormats[]>(formats, defaultFormats),
+  )
   const _formats = computed<BarcodeFormat[]>(() => {
-    return Object.keys(availableFormats).filter(format => availableFormats[format as BarcodeFormat]) as BarcodeFormat[]
+    return Object.keys(availableFormats).filter(
+      (format) => availableFormats[format as BarcodeFormat],
+    ) as BarcodeFormat[]
   })
 
   onNuxtReady(() => {

@@ -1,7 +1,12 @@
-import { describe, it, expect } from 'vitest'
-import { renderSVG, renderSVGBase64, renderSVGBody } from '../../src/runtime/utils/qrcode/svg/render'
-import type { SVGVariant } from '../../src/runtime/utils/qrcode/svg/render'
 import { encode } from 'uqr'
+import { describe, it, expect } from 'vitest'
+
+import {
+  renderSVG,
+  renderSVGBase64,
+  renderSVGBody,
+} from '../../src/runtime/utils/qrcode/svg/render'
+import type { SVGVariant } from '../../src/runtime/utils/qrcode/svg/render'
 
 const testData = 'https://github.com/sandros94/nuxt-qrcode'
 const shortData = 'TEST'
