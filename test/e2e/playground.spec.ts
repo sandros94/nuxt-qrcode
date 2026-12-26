@@ -10,6 +10,14 @@ describe('playground e2e', async () => {
     rootDir: fileURLToPath(new URL('../../playgrounds/basic', import.meta.url)),
   })
 
+  it('renders a book barcode with the server writer', async () => {
+    const svg = await $fetch<string>('/api/book.svg', { responseType: 'text' })
+    const html = await $fetch<string>('/book')
+
+    expect(svg).toMatch(/^<svg .*<path .*<\/svg>$/s)
+    expect(html).toContain(`src="data:image/svg+xml;base64,${btoa(svg)}"`)
+  })
+
   describe('POST /api/generate', () => {
     it.each(['https://example.com', ' test '])('returns a pixelated SVG for %j', async (data) => {
       const image = await $fetch('/api/generate', { method: 'POST', body: { data } })

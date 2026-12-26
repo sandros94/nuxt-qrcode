@@ -8,7 +8,8 @@ import {
   useQrcode,
   type DetectedBarcode,
 } from 'nuxt-qrcode/vue'
-import { ref } from 'vue'
+import { writeBarcode } from 'nuxt-qrcode/writer'
+import { ref, watch } from 'vue'
 
 import { ticket } from './template'
 
@@ -16,6 +17,21 @@ const text = ref('Ticket 720')
 const svg = useQrcode(text, { template: ticket })
 const scanning = ref(false)
 const status = ref('')
+const barcode = ref('')
+watch(text, () => {
+  barcode.value = ''
+})
+
+async function writeTicket() {
+  const value = text.value
+  try {
+    const result = await writeBarcode(value, { format: 'code_128' })
+    if (text.value === value) barcode.value = toDataURL(result)
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : 'Could not write this ticket.'
+  }
+}
+
 function showCodes(codes: DetectedBarcode[]) {
   status.value = codes.map((code) => code.rawValue).join(', ') || 'No barcode found.'
 }
@@ -32,6 +48,8 @@ function showError(error: Error) {
     <label>Ticket number <input v-model="text" maxlength="100" /></label>
     <Qrcode :value="text" :template="ticket" width="240" />
     <a :href="toDataURL(svg)" download="ticket.svg">Download SVG</a>
+    <button type="button" @click="writeTicket">Write barcode</button>
+    <img v-if="barcode" :src="barcode" alt="Code 128 ticket" style="max-width: 100%" />
     <h2>Read a ticket</h2>
     <QrcodeCapture :formats="['qr_code', 'code_128']" @detect="showCodes" @error="showError" />
     <QrcodeDropZone @detect="showCodes" @error="showError" />

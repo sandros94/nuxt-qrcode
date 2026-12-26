@@ -36,3 +36,22 @@ export class QrcodeReaderError extends Error {
     this.code = code
   }
 }
+
+const writerMessages = {
+  WRITER_LOAD_FAILED: 'Could not start the barcode writer. Check the local writer assets.',
+  WRITE_FAILED: 'The writer could not produce a barcode SVG. Try writing it again.',
+}
+
+/** Handle unfamiliar codes with a fallback as more writer failures are distinguished. */
+export type BarcodeWriterErrorCode = keyof typeof writerMessages
+
+/** A failure to load or run the writer, distinct from invalid input. */
+export class BarcodeWriterError extends Error {
+  readonly code: BarcodeWriterErrorCode
+
+  constructor(code: BarcodeWriterErrorCode, options?: ErrorOptions) {
+    super(writerMessages[code], options)
+    this.name = 'BarcodeWriterError'
+    this.code = code
+  }
+}

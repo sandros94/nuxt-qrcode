@@ -16,6 +16,12 @@
   "type": "module",
   "main": "./dist/module.mjs",
   "types": "./dist/types.d.mts",
+  "imports": {
+    "#nuxt-qrcode-writer": {
+      "node": "./dist/runtime/writer/_node.js",
+      "default": "./dist/runtime/writer/_browser.js"
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/types.d.mts",
@@ -36,6 +42,10 @@
     "./reader": {
       "types": "./dist/runtime/app/detector.d.ts",
       "import": "./dist/runtime/app/detector.js"
+    },
+    "./writer": {
+      "types": "./dist/runtime/writer.d.ts",
+      "import": "./dist/runtime/writer.js"
     },
     "./vite": {
       "types": "./dist/runtime/vite.d.ts",

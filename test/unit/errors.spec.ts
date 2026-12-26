@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createDetector, QrcodeReaderError } from '../../src/runtime/app/detector'
 import { encode, QrcodeEncodeError, renderSVG } from '../../src/runtime/core'
 import * as errors from '../../src/runtime/errors'
+import { BarcodeWriterError, writeBarcode } from '../../src/runtime/writer'
 
 const fallback = vi.hoisted(() => ({
   prepare: vi.fn<() => Promise<void>>(),
@@ -17,9 +18,19 @@ vi.mock('barcode-detector/pure', () => ({
   },
 }))
 
+const writer = vi.hoisted(() => ({
+  prepare: vi.fn<() => Promise<void>>(),
+  write: vi.fn<() => Promise<{ svg: string; error: string }>>(),
+}))
+vi.mock('zxing-wasm/writer', () => ({
+  prepareZXingModule: writer.prepare,
+  writeBarcode: writer.write,
+}))
+
 it('shares the same error constructors across public entries', () => {
   expect(QrcodeEncodeError).toBe(errors.QrcodeEncodeError)
   expect(QrcodeReaderError).toBe(errors.QrcodeReaderError)
+  expect(BarcodeWriterError).toBe(errors.BarcodeWriterError)
 })
 
 describe('encode', () => {
@@ -78,5 +89,27 @@ describe('createDetector', () => {
     const detection = detector.detect(image)
     await expect(detection).rejects.toBeInstanceOf(QrcodeReaderError)
     await expect(detection).rejects.toMatchObject({ code: 'DETECTION_FAILED', cause: failure })
+  })
+})
+
+describe('writeBarcode', () => {
+  it('distinguishes loading failures from writing failures on retry', async () => {
+    const load = new Error('Missing writer')
+    writer.prepare.mockRejectedValueOnce(load)
+    const cause = new Error('No memory')
+    writer.write.mockRejectedValueOnce(cause).mockResolvedValueOnce({ svg: '', error: '' })
+    const options = { format: 'isbn' } as const
+
+    await expect(writeBarcode('0306406152', options)).rejects.toMatchObject({
+      name: 'BarcodeWriterError',
+      code: 'WRITER_LOAD_FAILED',
+      cause: load,
+    })
+    await expect(writeBarcode('0306406152', options)).rejects.toMatchObject({
+      code: 'WRITE_FAILED',
+      cause,
+    })
+    await expect(writeBarcode('0306406152', options)).rejects.toBeInstanceOf(BarcodeWriterError)
+    await expect(writeBarcode('123', options)).rejects.toBeInstanceOf(RangeError)
   })
 })
