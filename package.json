@@ -72,8 +72,7 @@
     "test:watch": "vitest watch",
     "test:browser": "playwright test",
     "test:docs": "pnpm docs:build && playwright test --config playwright.docs.config.ts",
-    "typecheck": "vue-tsc --noEmit && tsc --noEmit -p src/runtime/server && pnpm -F './playgrounds/*' typecheck && pnpm -F nuxt-qrcode-docs typecheck",
-    "release": "pnpm lint && pnpm typecheck && pnpm test && pnpm prepack && changelogen --release --push"
+    "typecheck": "vue-tsc --noEmit && tsc --noEmit -p src/runtime/server && pnpm -F './playgrounds/*' typecheck && pnpm -F nuxt-qrcode-docs typecheck"
   },
   "dependencies": {
     "@nuxt/kit": "^4.7.1",
@@ -89,7 +88,6 @@
     "@playwright/test": "1.65.2",
     "@types/node": "^26.0.0",
     "@vue/test-utils": "2.6.0",
-    "changelogen": "^0.6.2",
     "happy-dom": "21.0.4",
     "nuxt": "catalog:",
     "oxfmt": "0.82.0",
