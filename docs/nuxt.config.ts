@@ -1,160 +1,70 @@
-import { createResolver } from '@nuxt/kit'
-
-import pkg from '../package.json'
-
-const resolver = createResolver(import.meta.url)
+const site = {
+  name: 'Nuxt QRCode',
+  url: 'https://qrcode.s94.dev',
+}
 
 export default defineNuxtConfig({
   modules: [
-    '../src/module',
     '@nuxt/ui',
-    '@nuxtjs/seo',
+    '../src/module',
     '@nuxt/content',
+    '@nuxtjs/seo',
     'nuxt-llms',
     '@nuxtjs/plausible',
-    'nuxt-component-meta',
-    (_, nuxt) => {
-      nuxt.hook('components:dirs', (dirs) => {
-        dirs.unshift({
-          path: resolver.resolve('./app/components/content/examples'),
-          pathPrefix: false,
-          prefix: '',
-          global: true,
-        })
-      })
-    },
   ],
 
-  $development: {
-    site: {
-      url: 'http://localhost:3000',
-    },
-  },
-  $production: {
-    site: {
-      url: 'https://qrcode.s94.dev',
-    },
-  },
-  imports: { autoImport: true },
-
-  app: {
-    head: {
-      link: [
-        {
-          rel: 'icon',
-          href: '/favicon.svg',
-          type: 'image/svg+xml',
-        },
-      ],
-    },
-  },
-
   css: ['~/assets/css/main.css'],
-
-  site: {
-    name: 'Nuxt QRCode - Docs',
-  },
-
+  site,
+  $development: { site: { url: 'http://localhost:3000' } },
+  app: { head: { link: [{ rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }] } },
+  ui: { prose: true, content: true },
   content: {
-    experimental: {
-      sqliteConnector: 'native',
-    },
+    experimental: { sqliteConnector: 'native' },
     build: {
       markdown: {
-        highlight: {
-          langs: ['bash', 'ts', 'diff', 'vue', 'json', 'yml'],
-        },
-        toc: {
-          searchDepth: 1,
-        },
+        highlight: { langs: ['bash', 'ts', 'vue', 'json', 'html', 'http'] },
+        toc: { searchDepth: 1 },
       },
     },
   },
+  compatibilityDate: '2026-06-30',
 
-  mdc: {
-    highlight: {
-      noApiRoute: false,
-    },
-  },
-
-  runtimeConfig: {
-    public: {
-      version: pkg.version,
-    },
-  },
-
-  experimental: {
-    asyncContext: true,
-    defaults: {
-      nuxtLink: {
-        externalRelAttribute: 'noopener',
-      },
-    },
-  },
-
-  compatibilityDate: '2026-03-14',
-
-  nitro: {
-    prerender: {
-      routes: ['/'],
-      crawlLinks: true,
-    },
-  },
-
-  vite: {
-    optimizeDeps: {
-      include: ['extend', '@plausible-analytics/tracker'],
-    },
-  },
-
-  componentMeta: {
-    exclude: [
-      '@nuxt/content',
-      '@nuxt/icon',
-      '@nuxt/image',
-      '@nuxt/ui',
-      '@nuxtjs/color-mode',
-      '@nuxtjs/plausible',
-      '@nuxtjs/seo',
-      'nuxt/dist',
-      'nuxt-og-image',
-      resolver.resolve('./app/components'),
-    ],
-    metaFields: {
-      type: false,
-      props: true,
-      slots: 'no-schema',
-      events: 'no-schema',
-      exposed: false,
-    },
-  },
-
-  icon: {
-    clientBundle: {
-      scan: true,
-    },
-    provider: 'iconify',
-  },
-
-  llms: {
-    domain: 'https://qrcode.s94.dev',
-    title: 'Nuxt QRCode - Docs',
-    description: 'A Nuxt module that provides support for generating and reading QRCodes.',
-  },
-
-  ogImage: {
-    enabled: false,
-  },
+  icon: { clientBundle: { scan: true } },
 
   plausible: {
     apiHost: 'https://plausible.digitoolmedia.com',
+    autoPageviews: false,
+    autoOutboundTracking: false,
   },
 
-  qrcode: {
-    global: true,
+  llms: {
+    domain: site.url,
+    title: site.name,
+    description:
+      'Generate QR codes, share SVG designs and read barcodes locally with Nuxt, Vue or Vite.',
+    sections: ['Guide', 'Recipes', 'Deploy', 'Reference'].map((title) => ({
+      title,
+      contentCollection: 'docs',
+      contentFilters: [{ field: 'path', operator: 'LIKE', value: `/${title.toLowerCase()}%` }],
+    })),
   },
 
-  sitemap: {
-    zeroRuntime: true,
+  seo: {
+    automaticTwitterTags: false,
+    // HTML minification rewrites Shiki's style text before Vue hydrates code examples.
+    minify: false,
   },
+  ogImage: { enabled: false },
+  qrcode: { options: { foreground: 'var(--ui-primary, #000000)' } },
+  sitemap: { zeroRuntime: true },
+
+  routeRules: {
+    '/guide/migration': { redirect: '/guide/migration/from-v0.4' },
+    '/guide/migration/from-v0.4': { prerender: true },
+    '/recipes': { redirect: '/recipes/client' },
+    '/deploy': { redirect: '/deploy/ssr' },
+    '/reference': { redirect: '/reference/config' },
+    '/**': { headers: { 'Referrer-Policy': 'no-referrer' } },
+  },
+  nitro: { prerender: { routes: ['/', '/playground'], crawlLinks: true } },
 })

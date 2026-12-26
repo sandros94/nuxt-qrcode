@@ -1,39 +1,13 @@
 <script setup lang="ts">
-const { footer } = useAppConfig() as { footer: any }
+const { repository } = useAppConfig()
 </script>
 
 <template>
   <UFooter>
-    <template #left>
-      <p>
-        This site is powered by
-        <a
-          href="https://www.netlify.com/"
-          target="_blank"
-          class="underline text-sm text-highlighted"
-          >Netlify</a
-        >
-      </p>
-    </template>
-
-    <NuxtLink
-      to="https://github.com/sandros94/nuxt-qrcode/blob/main/LICENSE"
-      target="_blank"
-      class="text-sm text-muted"
-    >
-      Published under <span class="text-highlighted">MIT License</span>
-    </NuxtLink>
-
+    <template #left><p>© {{ new Date().getFullYear() }} Sandro Circi</p></template>
+    <ULink :to="`${repository}/blob/main/LICENSE`" class="text-sm">MIT License</ULink>
     <template #right>
-      <UColorModeButton v-if="footer?.colorMode" />
-
-      <template v-if="footer?.links">
-        <UButton
-          v-for="(link, index) of footer?.links"
-          :key="index"
-          v-bind="{ color: 'neutral', variant: 'ghost', ...link }"
-        />
-      </template>
+      <ULink to="https://www.netlify.com/" class="text-sm">Hosted on Netlify</ULink>
     </template>
   </UFooter>
 </template>

@@ -1,49 +1,38 @@
 <script setup lang="ts">
-import type { ContentNavigationItem } from '@nuxt/content'
+import { useDocsAreas } from '~/composables/useDocsAreas'
 
-const { version } = useRuntimeConfig().public
-
-const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
-const links = useLinks()
-
-const { header } = useAppConfig() as { header: any }
+const { seo, repository } = useAppConfig()
+const { area, links, sidebar } = useDocsAreas()
 </script>
 
 <template>
-  <UHeader :ui="{ center: 'flex-1' }" :to="header.to" :title="header.title">
-    <UNavigationMenu :items="links" variant="link" class="w-full justify-center" />
-
+  <UHeader>
     <template #left>
       <NuxtLink
-        :to="header.to"
-        class="flex items-end gap-2 font-bold text-xl text-highlighted min-w-0 focus-visible:outline-primary"
+        to="/"
+        class="flex items-center gap-2 font-heading text-lg font-semibold text-highlighted"
       >
-        {{ header.title }}
-
-        <UBadge
-          :label="`v${version}`"
-          variant="subtle"
-          size="sm"
-          class="font-semibold inline-block truncate place-self-center"
-        />
+        <UIcon name="i-lucide-qr-code" class="size-7 text-primary" />{{ seo.siteName }}
       </NuxtLink>
     </template>
-
-    <template #body>
-      <UContentNavigation highlight :navigation="navigation" />
-    </template>
-
+    <UNavigationMenu :items="links" variant="link" />
     <template #right>
-      <UContentSearchButton v-if="header.search" />
-
-      <UColorModeButton v-if="header.colorMode" />
-
-      <template v-if="header.links">
-        <UButton
-          v-for="(link, index) of header.links"
-          :key="index"
-          v-bind="{ color: 'neutral', variant: 'ghost', ...link }"
-        />
+      <UContentSearchButton />
+      <UColorModeButton />
+      <UButton
+        :to="repository"
+        target="_blank"
+        aria-label="Nuxt QRCode on GitHub"
+        color="neutral"
+        variant="ghost"
+        icon="i-simple-icons-github"
+      />
+    </template>
+    <template #body>
+      <UNavigationMenu :items="links" orientation="vertical" />
+      <template v-if="sidebar.length">
+        <USeparator type="dashed" class="my-4" />
+        <UContentNavigation :key="area?.path" highlight :navigation="sidebar" />
       </template>
     </template>
   </UHeader>

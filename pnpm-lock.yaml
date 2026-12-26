@@ -300,33 +300,18 @@ importers:
       '@nuxtjs/sitemap':
         specifier: ^8.6.2
         version: 8.6.2(@nuxt/schema@4.7.1)(@oxc-project/types@0.164.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.3)(mlly@1.8.2)(nuxt@4.7.1(09ae0ed61dcf3b756efa4f810b2f2cfc))(rolldown@1.6.0)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.71.1)(vite@8.4.6))(vite@8.4.6)(vue@3.5.48(typescript@6.0.3))(zod@3.25.76)
-      json5:
-        specifier: ^2.2.3
-        version: 2.2.3
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(09ae0ed61dcf3b756efa4f810b2f2cfc)
-      nuxt-component-meta:
-        specifier: ^0.19.0
-        version: 0.19.0(@nuxt/schema@4.7.1)(@oxc-project/types@0.164.0)(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.2)(rolldown@1.6.0)(rollup@4.71.1)(vite@8.4.6)
       nuxt-llms:
         specifier: 0.3.2
         version: 0.3.2(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.3)(mlly@1.8.2)(oxc-parser@0.151.0)(rolldown@1.6.0)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.71.1)(vite@8.4.6))
       nuxt-qrcode:
         specifier: workspace:*
         version: link:..
-      ofetch:
-        specifier: ^1.5.1
-        version: 1.5.1
-      ohash:
-        specifier: ^2.0.11
-        version: 2.0.12
-      pathe:
-        specifier: ^2.0.3
-        version: 2.0.3
-      scule:
-        specifier: ^1.3.0
-        version: 1.3.0
+      shiki:
+        specifier: ^4.8.2
+        version: 4.8.2
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5

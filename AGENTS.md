@@ -1,8 +1,18 @@
 # Nuxt QRCode
 
+## Runtime boundaries
+
+- `src/module.ts` registers Nuxt components, composables and the server utility. Keep `nuxt-qrcode/core` independent of Nuxt, Vue and DOM types. Vue and server generation share the renderer in `src/runtime/core/`.
+- `src/runtime/app/` also ships to standalone Vue apps. Declare component props, emits and slots in TypeScript. Render reader markup during SSR and request camera access only after mount.
+- `nuxt-qrcode/reader` works without Vue. Load the local ZXing reader only when native detection can't handle the formats or input. Keep the WASM version aligned with `barcode-detector` and preserve the reader attribution in `README.md`.
+- Keep `nuxt-qrcode/writer` independent of the reader and QR core. Check the `#nuxt-qrcode-writer` browser and Node asset loaders and the Nitro virtual module against a detached production build. Never fall back to a CDN.
+- Define public errors in `src/runtime/errors.ts` without imports. Re-export each class from its feature entry, never the reverse. Otherwise Vite can emit unused WASM assets for `nuxt-qrcode/errors`. Preserve native validation errors and wrapped causes. Add new codes to the [error guide](docs/content/1.guide/7.errors.md) without changing the meaning of existing codes.
+- Update `docs/content/` with public API changes. Share settings through `docs/shared/design.ts`. Keep the payload in the fragment until the user requests a server preview or public image. Never put reader inputs or results in URLs, analytics or storage.
+
 ## Checks
 
 Use the Node.js and pnpm versions in `package.json`. Run `pnpm install` and `pnpm dev:prepare` before the first check. The module-builder 1.0.4 patch restores the default export in development declarations.
 
 1. Run `pnpm lint:fix`, `pnpm typecheck` and `pnpm test`. Vitest covers pure generation, Vue behavior and HTTP requests against `playgrounds/basic/`. Review SVG snapshot changes before accepting them.
-2. Run `pnpm prepack` for runtime changes and `pnpm dev:prepare` to restore the source links.
+2. For runtime changes, run `pnpm prepack`, `pnpm -F nuxt-qrcode-vite typecheck` and `pnpm test:browser` against the built package. Install Chromium once with `pnpm exec playwright install chromium`. The browser tests decode a real image but simulate the camera. Check permissions, switching and torch on physical devices before release.
+3. Run `pnpm dev:prepare` again after building or packing to restore the source links. Run `pnpm test:docs` to build the docs and check the playground, image routes and local reader in Chromium.
