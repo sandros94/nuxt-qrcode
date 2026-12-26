@@ -1,67 +1,27 @@
-import { defu } from 'defu'
-/* eslint-disable @typescript-eslint/no-unsafe-function-type */
 import type { QrCodeGenerateData } from 'uqr'
+import {
+  computed,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type MaybeRef,
+  proxyRefs,
+  toValue,
+} from 'vue'
 
-import type { MaybeRefOrGetter, Ref } from '#imports'
-import { reactive, toRef, computed, useRuntimeConfig } from '#imports'
-import type { RenderSVGOptions } from '#qrcode/utils/qrcode/svg/render'
-import { renderSVG, renderSVGBase64 } from '#qrcode/utils/qrcode/svg/render'
+import { type QrcodeOptions, renderSVG } from '../../core/svg/render'
+import { useMatrix } from '../encoding'
 
-type ComputedOptions<T extends Record<string, any>> = {
-  [K in keyof T]: T[K] extends Function ? T[K] : ComputedOptions<T[K]> | Ref<T[K]> | T[K]
-}
+export type UseQrcodeOptions = { [K in keyof QrcodeOptions]: MaybeRef<QrcodeOptions[K]> }
 
+/** React to changes in the payload, options, or individual option refs. */
 export function useQrcode(
   data: MaybeRefOrGetter<QrCodeGenerateData>,
-  options: ComputedOptions<RenderSVGOptions> & {
-    toBase64?: boolean
-  } = {},
-) {
-  const {
-    variant,
-    radius,
-    pixelPadding,
-    blackColor,
-    whiteColor,
-    boostEcc,
-    border,
-    ecc,
-    invert,
-    maskPattern,
-    maxVersion,
-    minVersion,
-    onEncoded,
-    pixelSize,
-    toBase64 = false,
-  } = options
-  const src = toRef(data)
-
-  const _options = reactive({
-    variant,
-    radius,
-    pixelPadding,
-    blackColor,
-    whiteColor,
-    boostEcc,
-    border,
-    ecc,
-    invert,
-    maskPattern,
-    maxVersion,
-    minVersion,
-    onEncoded,
-    pixelSize,
-  })
-
-  const opts = computed(
-    () => defu(_options, useRuntimeConfig().public.qrcode.options) as RenderSVGOptions,
+  options: MaybeRefOrGetter<UseQrcodeOptions> = {},
+): ComputedRef<string> {
+  const { matrix, style } = useMatrix(
+    () => toValue(data),
+    () => proxyRefs({ ...toValue(options) }),
   )
 
-  return computed(() => {
-    if (toBase64) {
-      return renderSVGBase64(src.value, opts.value)
-    } else {
-      return renderSVG(src.value, opts.value)
-    }
-  })
+  return computed(() => renderSVG(matrix.value, style.value))
 }

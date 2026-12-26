@@ -1,26 +1,33 @@
-<template>
-  <div>
-    <input v-model="text" />
-    <br />
-    <img :src="qrcode" style="width: 512px; height: 512px" />
-    <br />
-    <img v-if="data" :src="data" style="width: 512px; height: 512px" />
-    {{ data }}
-  </div>
-</template>
-
 <script setup lang="ts">
-const text = ref('ciao')
+import { toDataURL } from 'nuxt-qrcode/core'
 
-const qrcode = useQrcode(text, {
-  variant: 'rounded',
-  toBase64: true,
-})
-const { data } = await useFetch<string>('/api/generate', {
+const text = ref('ciao')
+const clientSVG = useQrcode(text, { variant: 'rounded' })
+const { data: serverImage, error } = await useFetch('/api/generate', {
   method: 'POST',
-  body: {
-    data: text,
-  },
-  watch: [text],
+  body: { data: text },
 })
 </script>
+
+<template>
+  <main>
+    <h1>Compare client and server QR codes</h1>
+    <label>
+      Content
+      <input v-model="text" name="content" aria-describedby="preview" />
+    </label>
+    <p id="preview">Each edit sends the content to the playground server.</p>
+    <img :src="toDataURL(clientSVG)" alt="Client QR code" width="512" height="512" />
+    <img v-if="serverImage" :src="serverImage" alt="Server QR code" width="512" height="512" />
+    <p v-if="error" role="alert">
+      Could not generate the server QR code. Check the content and try again.
+    </p>
+  </main>
+</template>
+
+<style scoped>
+img {
+  max-width: 100%;
+  height: auto;
+}
+</style>

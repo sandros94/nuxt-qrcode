@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-const qr = useQrcode('https://nuxt.com', {
-  toBase64: true,
-})
+import { toDataURL } from 'nuxt-qrcode/core'
+const svg = useQrcode('https://nuxt.com')
+const qr = computed(() => toDataURL(svg.value))
 </script>

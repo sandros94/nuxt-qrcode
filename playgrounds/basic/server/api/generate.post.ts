@@ -1,3 +1,6 @@
+import { toDataURL } from '#qrcode/core'
+import { useQrcode } from '#qrcode/server/utils/use-qrcode'
+
 export default defineEventHandler(async (event) => {
   const { data } = await readBody<{ data?: string }>(event)
 
@@ -7,10 +10,6 @@ export default defineEventHandler(async (event) => {
       message: !data ? 'Missing data to encode' : 'Data must be a string',
     })
 
-  // setHeader(event, 'Content-Type', 'image/svg+xml') // TODO: this creates a `Cannot stringify arbitrary non-POJOs` error
-  setHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable')
-  return useQrcode(data.trim(), {
-    variant: 'pixelated',
-    toBase64: true,
-  })
+  setHeader(event, 'Cache-Control', 'no-store')
+  return toDataURL(useQrcode(data, { variant: 'pixelated' }))
 })

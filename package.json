@@ -56,9 +56,7 @@
   },
   "dependencies": {
     "@nuxt/kit": "^4.7.1",
-    "@vueuse/core": "^14.1.0",
     "barcode-detector": "3.2.6",
-    "defu": "^6.1.6",
     "uqr": "^0.1.2",
     "zxing-wasm": "3.1.9"
   },

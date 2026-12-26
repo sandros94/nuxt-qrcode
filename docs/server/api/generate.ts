@@ -1,5 +1,8 @@
 import * as v from 'valibot'
 
+import { toDataURL } from '#qrcode/core'
+import { useQrcode } from '#qrcode/server/utils/use-qrcode'
+
 const objAsString = <const Schema extends v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>>(
   schema: Schema,
 ) =>
@@ -110,5 +113,7 @@ export default defineEventHandler(async (event) => {
   }
   setHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable')
 
-  return useQrcode(value, options)
+  const { whiteColor: background, blackColor: foreground, toBase64, ...style } = options
+  const svg = useQrcode(value, { ...style, background, foreground })
+  return toBase64 ? toDataURL(svg) : svg
 })

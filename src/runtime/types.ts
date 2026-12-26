@@ -1,5 +1,14 @@
 export type { BarcodeFormat, DetectedBarcode, Point2D } from 'barcode-detector/pure'
-export type * from './utils/qrcode/svg/render'
+export type {
+  QrcodeOptions,
+  QrcodeSettings,
+  RenderSVGOptions,
+  SVGParts,
+  SVGStyle,
+  SVGTemplate,
+  SVGTemplateContext,
+  SVGVariant,
+} from './core/svg/render'
 export type {
   BarcodeFormats,
   QrcodeReader,

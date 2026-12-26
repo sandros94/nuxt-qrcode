@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url'
 
 import { $fetch, setup } from '@nuxt/test-utils/e2e'
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
+
+import { renderSVG, SVG_VARIANTS, toDataURL } from '../../src/runtime/core'
 
 describe('playground e2e', async () => {
   await setup({
@@ -9,39 +11,16 @@ describe('playground e2e', async () => {
   })
 
   describe('POST /api/generate', () => {
-    it('returns svg base64 for valid data', async () => {
-      const data = await $fetch('/api/generate', {
-        method: 'POST',
-        body: { data: 'https://example.com' },
+    it.each(['https://example.com', ' test '])('returns a pixelated SVG for %j', async (data) => {
+      const image = await $fetch('/api/generate', { method: 'POST', body: { data } })
+
+      expect(image).toBe(toDataURL(renderSVG(data, { variant: 'pixelated' })))
+    })
+
+    it.each([{}, { data: '   ' }, { data: 1 }])('rejects %j with 400', async (body) => {
+      await expect($fetch('/api/generate', { method: 'POST', body })).rejects.toMatchObject({
+        statusCode: 400,
       })
-      expect(data).toContain('data:image/svg+xml;base64,')
-    })
-
-    it('returns valid base64 that decodes to svg', async () => {
-      const data = (await $fetch('/api/generate', {
-        method: 'POST',
-        body: { data: 'test' },
-      })) as string
-      const base64 = data.replace('data:image/svg+xml;base64,', '')
-      const decoded = atob(base64)
-      expect(decoded).toContain('<svg')
-      expect(decoded).toContain('</svg>')
-    })
-
-    it('rejects missing data with 400', async () => {
-      const error = await $fetch('/api/generate', {
-        method: 'POST',
-        body: {},
-      }).catch((e: any) => e)
-      expect((error as any)?.statusCode).toBe(400)
-    })
-
-    it('rejects empty string data with 400', async () => {
-      const error = await $fetch('/api/generate', {
-        method: 'POST',
-        body: { data: '   ' },
-      }).catch((e: any) => e)
-      expect((error as any)?.statusCode).toBe(400)
     })
   })
 
@@ -62,5 +41,15 @@ describe('playground e2e', async () => {
         expect(html).toContain('playsinline')
       },
     )
+
+    it('renders a QR code and offers every variant', async () => {
+      const html = await $fetch<string>('/generate')
+
+      expect(html).toContain('<svg')
+
+      for (const variant of SVG_VARIANTS) {
+        expect(html).toContain(`<option value="${variant}"`)
+      }
+    })
   })
 })

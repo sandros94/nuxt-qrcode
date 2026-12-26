@@ -10,7 +10,7 @@ import {
 import type { BarcodeFormat } from 'barcode-detector/pure'
 
 import { DEFAULT_READER_FORMATS } from './runtime/app/_internal/formats'
-import type { RenderSVGOptions as QrcodeSettings } from './runtime/utils/qrcode/svg/render'
+import type { QrcodeSettings } from './runtime/core/svg/render'
 
 export type * from './runtime/types'
 
@@ -31,6 +31,9 @@ export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: 'nuxt-qrcode',
     configKey: 'qrcode',
+    compatibility: {
+      nuxt: '>=4.6.0',
+    },
   },
   setup(options, nuxt) {
     const resolver = createResolver(import.meta.url)
@@ -41,8 +44,8 @@ export default defineNuxtModule<ModuleOptions>({
     const { disableNuxtUiIntegration, ...defaults } = { ...options.options, ...config?.options }
 
     if (!disableNuxtUiIntegration && (hasNuxtModule('@nuxt/ui') || hasNuxtModule('@nuxt/ui-pro'))) {
-      defaults.blackColor ??= 'var(--ui-text-highlighted, #000000)'
-      defaults.whiteColor ??= 'var(--ui-bg, #FFFFFF)'
+      defaults.foreground ??= 'var(--ui-text-highlighted, #000000)'
+      defaults.background ??= 'var(--ui-bg, #FFFFFF)'
     }
 
     nuxt.options.runtimeConfig.public.qrcode = {
