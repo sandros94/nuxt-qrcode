@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+      - name: Check packaged Vue declarations
+        run: pnpm -F nuxt-qrcode-vite typecheck
+
+  test:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: vitest
+            run: pnpm test
+          - name: browser
+            run: pnpm test:browser
+          - name: docs
+            run: pnpm test:docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build module for Vite
+        if: matrix.name == 'browser'
+        run: pnpm build
+      - name: Install Chromium
+        if: matrix.name == 'browser' || matrix.name == 'docs'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Test ${{ matrix.name }}
+        run: ${{ matrix.run }}
+
+  preview:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - name: Publish preview
+        run: pnpm dlx pkg-pr-new publish --pnpm --compact
