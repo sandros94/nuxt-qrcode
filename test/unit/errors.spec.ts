@@ -1,10 +1,25 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import { createDetector, QrcodeReaderError } from '../../src/runtime/app/detector'
 import { encode, QrcodeEncodeError, renderSVG } from '../../src/runtime/core'
 import * as errors from '../../src/runtime/errors'
 
+const fallback = vi.hoisted(() => ({
+  prepare: vi.fn<() => Promise<void>>(),
+  detect: vi.fn<() => Promise<never[]>>(),
+}))
+
+vi.mock('barcode-detector/pure', () => ({
+  prepareZXingModule: fallback.prepare,
+  purgeZXingModule: () => {},
+  BarcodeDetector: class {
+    detect = fallback.detect
+  },
+}))
+
 it('shares the same error constructors across public entries', () => {
   expect(QrcodeEncodeError).toBe(errors.QrcodeEncodeError)
+  expect(QrcodeReaderError).toBe(errors.QrcodeReaderError)
 })
 
 describe('encode', () => {
@@ -40,5 +55,28 @@ describe('encode', () => {
       thrown = error
     }
     expect(thrown).toBe(cause)
+  })
+})
+
+describe('createDetector', () => {
+  it('distinguishes failed initialization from rejected images and empty matches', async () => {
+    const load = new Error('Missing binary')
+    fallback.prepare.mockRejectedValueOnce(load)
+
+    await expect(createDetector()).rejects.toMatchObject({
+      name: 'QrcodeReaderError',
+      code: 'DETECTOR_LOAD_FAILED',
+      cause: load,
+    })
+
+    const image = new Blob()
+    const failure = new Error('Bad frame')
+    const detector = await createDetector()
+    fallback.detect.mockResolvedValueOnce([]).mockRejectedValueOnce(failure)
+
+    await expect(detector.detect(image)).resolves.toEqual([])
+    const detection = detector.detect(image)
+    await expect(detection).rejects.toBeInstanceOf(QrcodeReaderError)
+    await expect(detection).rejects.toMatchObject({ code: 'DETECTION_FAILED', cause: failure })
   })
 })

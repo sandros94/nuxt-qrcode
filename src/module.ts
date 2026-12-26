@@ -1,45 +1,28 @@
 import {
-  defineNuxtModule,
-  addComponent,
   addComponentsDir,
   addImportsDir,
+  addPlugin,
   addServerImportsDir,
   createResolver,
+  defineNuxtModule,
   hasNuxtModule,
-  hasNuxtModuleCompatibility,
 } from '@nuxt/kit'
-import defu from 'defu'
+import type { BarcodeFormat } from 'barcode-detector/pure'
 
-import type { BarcodeFormat } from './runtime/types/index'
-import type { RenderSVGOptions } from './runtime/utils/qrcode/svg/render'
+import { DEFAULT_READER_FORMATS } from './runtime/app/_internal/formats'
+import type { RenderSVGOptions as QrcodeSettings } from './runtime/utils/qrcode/svg/render'
 
-export type * from './runtime/types/index'
+export type * from './runtime/types'
 
-// Module options TypeScript interface definition
 export interface ModuleOptions {
-  reader: {
-    /**
-     * Whether to auto-import upstream components from `vue-qrcode-reader`
-     *
-     * @default false
-     */
-    autoImport?: boolean
-    formats?: BarcodeFormat[]
-
-    /**
-     * Whether to register the reader components globally
-     *
-     * @deprecated use `qrcode.global` instead
-     */
-    global?: boolean
-  }
-  /**
-   * Whether to register the components globally
-   *
-   * @default false
-   */
+  /** Register components globally rather than importing them on demand. */
   global?: boolean
-  options: Omit<RenderSVGOptions, 'onEncoded'> & {
+  reader?: {
+    /** Formats to scan when a reader doesn't specify its own. Defaults to `['qr_code']`. */
+    formats?: BarcodeFormat[]
+  }
+  /** Serializable defaults shared by Vue and Nitro. */
+  options?: QrcodeSettings & {
     disableNuxtUiIntegration?: boolean
   }
 }
@@ -48,94 +31,41 @@ export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: 'nuxt-qrcode',
     configKey: 'qrcode',
-    compatibility: {
-      nuxt: '>=3.0.0 || >=4.0.0',
-    },
   },
-  // Default configuration options of the Nuxt module
-  defaults: {
-    reader: {
-      autoImport: false,
-      formats: [],
-      global: false,
-    },
-    global: false,
-    options: {
-      ecc: 'L',
-      maskPattern: -1,
-      boostEcc: undefined,
-      minVersion: 1,
-      maxVersion: 40,
-      border: 1,
-    },
-  },
-  async setup(options, nuxt) {
+  setup(options, nuxt) {
     const resolver = createResolver(import.meta.url)
-    const runtimeDir = resolver.resolve('./runtime')
+    nuxt.options.alias['#qrcode'] = resolver.resolve('./runtime')
 
-    nuxt.options.alias['#qrcode'] = runtimeDir
+    const config = nuxt.options.runtimeConfig.public.qrcode
+    const formats = config?.reader?.formats ?? options.reader?.formats
+    const { disableNuxtUiIntegration, ...defaults } = { ...options.options, ...config?.options }
 
-    nuxt.options.vite ||= {}
-    nuxt.options.vite.optimizeDeps ||= {}
-    nuxt.options.vite.optimizeDeps.include ||= []
-    nuxt.options.vite.optimizeDeps.include.push('vue-qrcode-reader')
-
-    const qrcode = (nuxt.options.runtimeConfig.public.qrcode = defu(
-      nuxt.options.runtimeConfig.public.qrcode,
-      options,
-    ))
-    if (qrcode.reader.formats?.length === 0) qrcode.reader.formats = ['qr_code']
-
-    const [hasUiPro, hasUi3, hasUi4] = await Promise.all([
-      hasNuxtModuleCompatibility('@nuxt/ui-pro', '^3'),
-      hasNuxtModuleCompatibility('@nuxt/ui', '^3'),
-      hasNuxtModuleCompatibility('@nuxt/ui', '^4'),
-    ])
-    const useNuxtUi =
-      (hasNuxtModule('@nuxt/ui-pro') && hasUiPro) ||
-      (hasNuxtModule('@nuxt/ui') && (hasUi3 || hasUi4) && !qrcode.options.disableNuxtUiIntegration)
-    if (useNuxtUi) {
-      qrcode.options.blackColor = 'var(--ui-text-highlighted, #000000)'
-      qrcode.options.whiteColor = 'var(--ui-bg, #FFFFFF)'
+    if (!disableNuxtUiIntegration && (hasNuxtModule('@nuxt/ui') || hasNuxtModule('@nuxt/ui-pro'))) {
+      defaults.blackColor ??= 'var(--ui-text-highlighted, #000000)'
+      defaults.whiteColor ??= 'var(--ui-bg, #FFFFFF)'
     }
 
-    addImportsDir(resolver.resolve(runtimeDir, 'app', 'composables'))
+    nuxt.options.runtimeConfig.public.qrcode = {
+      reader: { formats: formats?.length ? formats : [...DEFAULT_READER_FORMATS] },
+      options: defaults,
+    }
 
+    addPlugin(resolver.resolve('./runtime/plugin'))
+    addImportsDir(resolver.resolve('./runtime/app/composables'))
+    addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     addComponentsDir({
-      path: resolver.resolve(runtimeDir, 'app', 'components'),
-      global: qrcode.global || qrcode.reader.global,
+      path: resolver.resolve('./runtime/app/components'),
+      global: options.global,
       watch: false,
     })
-
-    if (qrcode.reader.autoImport) {
-      addComponent({
-        name: 'VueQrcodeCapture',
-        export: 'QrcodeCapture',
-        filePath: 'vue-qrcode-reader',
-      })
-      addComponent({
-        name: 'VueQrcodeDropZone',
-        export: 'QrcodeDropZone',
-        filePath: 'vue-qrcode-reader',
-      })
-      addComponent({
-        name: 'VueQrcodeStream',
-        export: 'QrcodeStream',
-        filePath: 'vue-qrcode-reader',
-      })
-    }
-
-    addServerImportsDir(resolver.resolve(runtimeDir, 'server', 'utils'))
   },
 })
 
 declare module '@nuxt/schema' {
-  interface NuxtOptions {
-    qrcode: ModuleOptions
-    runtimeConfig: {
-      public: {
-        qrcode: ModuleOptions
-      }
+  interface PublicRuntimeConfig {
+    qrcode: {
+      reader: Required<NonNullable<ModuleOptions['reader']>>
+      options: QrcodeSettings
     }
   }
 }

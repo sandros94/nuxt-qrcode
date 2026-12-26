@@ -46,14 +46,21 @@ describe('playground e2e', async () => {
   })
 
   describe('page rendering', () => {
-    it('GET / renders index page', async () => {
-      const html = await $fetch('/')
-      expect(html).toContain('</html>')
+    it('links to both scanners from the index', async () => {
+      const html = await $fetch<string>('/')
+
+      expect(html).toContain('href="/quick"')
+      expect(html).toContain('href="/full"')
     })
 
-    it('GET /generate renders page with svg', async () => {
-      const html = await $fetch('/generate')
-      expect(html).toContain('<svg')
-    })
+    it.each(['/quick', '/full'])(
+      'renders the camera preview on %s without starting a stream',
+      async (route) => {
+        const html = await $fetch<string>(route)
+
+        expect(html).toContain('<video')
+        expect(html).toContain('playsinline')
+      },
+    )
   })
 })

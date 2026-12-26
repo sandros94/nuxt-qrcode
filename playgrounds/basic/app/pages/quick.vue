@@ -1,42 +1,25 @@
+<script setup lang="ts">
+const { results, onDetect, error, onError } = useScanResults()
+</script>
+
 <template>
-  <div>
-    <div v-if="!state.error">
+  <main>
+    <h1>Scan a QR code</h1>
+    <template v-if="error">
+      <p role="alert">{{ error }}</p>
+      <button type="button" @click="error = ''">Try again</button>
+    </template>
+    <template v-else>
       <QrcodeStream @error="onError" @detect="onDetect" />
-      <div v-if="result">
-        <h5>Scanned QRCodes</h5>
-        <ul>
-          <li v-for="(r, i) in result" :key="i">
-            <code style="text-wrap: wrap; overflow-wrap: anywhere">
-              {{ r }}
-            </code>
+      <section aria-live="polite">
+        <h2>Scanned QR codes</h2>
+        <p v-if="!results.length">Point your camera at a QR code.</p>
+        <ul v-else>
+          <li v-for="(value, index) in results" :key="index">
+            <code style="overflow-wrap: anywhere">{{ value }}</code>
           </li>
         </ul>
-      </div>
-    </div>
-    <div v-else>
-      <h3>
-        {{ state.errorMsg }}
-      </h3>
-      <button @click="state.error = false">reset</button>
-    </div>
-  </div>
+      </section>
+    </template>
+  </main>
 </template>
-
-<script setup lang="ts">
-import type { DetectedBarcode } from 'nuxt-qrcode'
-
-const result = ref<string[]>()
-const state = reactive({
-  errorMsg: '',
-  error: false,
-})
-
-function onDetect(detectedCodes: DetectedBarcode[]) {
-  result.value = detectedCodes.map((code) => code.rawValue)
-}
-
-function onError(err: Error) {
-  state.error = true
-  state.errorMsg = `[${err.name}]: ${err.message}`
-}
-</script>

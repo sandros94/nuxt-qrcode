@@ -8,10 +8,6 @@ Nuxt QRCode is a module to provide easy support in reading and creating [QR Code
 
 The following are the features that I'm currently working on and plan to release in the upcoming days/weeks
 
-- Read QRCodes
-  - [x] provide upstream components from [vue-qrcode-reader](https://github.com/gruhn/vue-qrcode-reader)
-  - [x] composable full of utils to go along with the upstream components (client-only)
-  - [x] provide custom Nuxt component to wrap upstream components with opinionated logic
 - Generate QRCodes
   - [x] provide upstream from [unjs/uqr](https://github.com/unjs/uqr)
   - [x] composable full of utils to generate qrcodes
@@ -166,17 +162,16 @@ pnpm run test:watch
 pnpm run release
 ```
 
+## Credits
+
+Thanks to Niklas Gruhn and the contributors to [vue-qrcode-reader](https://github.com/gruhn/vue-qrcode-reader). Version 5.7.3 was the starting point for our reader components. We now develop them independently, prioritizing server-side rendering and a typed Vue API over keeping the two implementations in sync.
+
+`vue-qrcode-reader`: Copyright (c) 2017 Niklas Gruhn.
+
 ## License
 
-Published under the [MIT](/LICENSE) license.
+<!-- automd:contributors license=MIT -->
 
-<!-- Badges -->
+Published under the [MIT](https://github.com/sandros94/nuxt-qrcode/blob/main/LICENSE) license. Made by [community](https://github.com/sandros94/nuxt-qrcode/graphs/contributors) 💛 <br><br> <a href="https://github.com/sandros94/nuxt-qrcode/graphs/contributors"> <img src="https://contrib.rocks/image?repo=sandros94/nuxt-qrcode" /> </a>
 
-[npm-version-src]: https://img.shields.io/npm/v/nuxt-qrcode/latest.svg?style=flat&colorA=020420&colorB=00DC82
-[npm-version-href]: https://npmjs.com/package/nuxt-qrcode
-[npm-downloads-src]: https://img.shields.io/npm/dm/nuxt-qrcode.svg?style=flat&colorA=020420&colorB=00DC82
-[npm-downloads-href]: https://npm.chart.dev/nuxt-qrcode
-[license-src]: https://img.shields.io/npm/l/nuxt-qrcode.svg?style=flat&colorA=020420&colorB=00DC82
-[license-href]: https://npmjs.com/package/nuxt-qrcode
-[nuxt-src]: https://img.shields.io/badge/Nuxt-020420?logo=nuxt.js
-[nuxt-href]: https://nuxt.com
+<!-- /automd -->
