@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  designHash,
+  designQuery,
+  parseDesign,
+  publicImageURL,
+  readPayload,
+} from '../../docs/shared/design'
+
+describe('shareable designs', () => {
+  it('round-trips styling and encoding without putting content in the query', () => {
+    const settings = {
+      foreground: '#142756',
+      variant: { pixel: 'dots', inner: 'rounded' },
+      radius: { marker: 0 },
+      border: 0,
+      boostEcc: false,
+      invert: true,
+    } as const
+    const query = designQuery(settings)
+    expect(query).not.toHaveProperty('value')
+    expect(parseDesign(query)).toEqual(settings)
+    expect(readPayload('#installation')).toBeUndefined()
+  })
+
+  it.each(['', ' +? & #中文\n', 'https://test.example/?x=1#h', '%26%2B'])(
+    'preserves %j in the fragment',
+    (value) => {
+      expect(readPayload(designHash(value))).toBe(value)
+    },
+  )
+
+  it('builds a stable public URL only for a valid explicit payload', () => {
+    expect(publicImageURL(' Hi ', { foreground: '#142756', border: 3 })).toBe(
+      '/api/v1/qr.svg?border=3&foreground=142756&value=+Hi+',
+    )
+    expect(() => publicImageURL('a'.repeat(9000), {})).toThrow(RangeError)
+  })
+
+  it.each([
+    { template: 'bad' },
+    { value: 'private' },
+    { variant: 'bad' },
+    { foreground: 'url(x)' },
+    { pixelSize: 'Infinity' },
+    { border: ['1', '2'] },
+    { minVersion: '3', maxVersion: '2' },
+    { pixelPadding: '1.2' },
+    { border: '17' },
+    { variant: 'circle', pixel: 'dots' },
+  ])('rejects invalid parameters %j', (query) => {
+    expect(() => parseDesign(query)).toThrow(RangeError)
+  })
+})
