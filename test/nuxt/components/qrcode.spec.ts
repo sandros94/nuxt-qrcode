@@ -42,6 +42,14 @@ describe('QRcode component', () => {
     expect(wrapper.get('path').attributes('fill')).toBe(invert ? background : foreground)
   })
 
+  it('does not take encoding settings from a structurally compatible template', async () => {
+    const template = { foreground: 'navy', border: 0, maxVersion: 1 }
+    const wrapper = await mountSuspended(QRcode, { props: { value, template } })
+
+    expect(wrapper.emitted('encoded')).toEqual([[encode(value)]])
+    expect(wrapper.get('path').attributes('fill')).toBe('navy')
+  })
+
   it('renders the same template as core and preserves explicit false overrides', async () => {
     const template = defineTemplate({
       invert: true,

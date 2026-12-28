@@ -1,7 +1,7 @@
 import type { QrCodeGenerateData, QrCodeGenerateResult } from 'uqr'
 
 import { encode, type EncodeOptions } from '../encode'
-import { resolveParts, resolveVariants } from '../style'
+import { mergeStyle, resolveParts, resolveVariants } from '../style'
 import { renderCircleCenter, renderCircleRing } from './_internal/circle'
 import { renderDefaultCenter, renderDefaultPixels, renderDefaultRing } from './_internal/default'
 import { renderDotPixels } from './_internal/dots'
@@ -172,7 +172,14 @@ export function withQRcodeDefaults(
 ): QRcodeOptions {
   if (!defaults) return options
 
-  return mergeStyle(options, mergeStyle(options.template ?? {}, defaults))
+  const template = options.template
+  if (!template) return mergeStyle(options, defaults)
+
+  // A structurally compatible preset can contain encoding options or callbacks.
+  const { foreground, background, invert, pixelPadding, radius, variant } = template
+  const appearance = { foreground, background, invert, pixelPadding, radius, variant }
+
+  return mergeStyle(options, mergeStyle<QRcodeOptions>(appearance, defaults))
 }
 
 interface Renderer {
@@ -200,25 +207,6 @@ function matrixBorder({ size, version, data }: QrCodeGenerateResult): number {
     throw new RangeError('Use a QR matrix with the size, version and border returned by encode().')
   }
   return border
-}
-
-function mergeStyle(options: QRcodeOptions, defaults?: QRcodeSettings): QRcodeOptions {
-  if (!defaults) return options
-
-  const resolved = {
-    ...defaults,
-    ...Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined)),
-  }
-
-  if (typeof defaults.variant === 'object' && typeof options.variant === 'object') {
-    resolved.variant = { ...defaults.variant, ...options.variant }
-  }
-
-  if (typeof defaults.radius === 'object' && typeof options.radius === 'object') {
-    resolved.radius = { ...defaults.radius, ...options.radius }
-  }
-
-  return resolved
 }
 
 function escapeAttribute(value: string): string {

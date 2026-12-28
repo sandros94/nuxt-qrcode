@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ref, shallowReactive } from 'vue'
+import { createApp, ref, shallowReactive } from 'vue'
 
 import { useQRcode, type UseQRcodeOptions } from '../../../src/runtime/app/composables/use-qrcode'
-import { renderSVG, type SVGVariant } from '../../../src/runtime/core'
+import { renderSVG, type QRcodeOptions, type SVGVariant } from '../../../src/runtime/core'
+import { installQRcode } from '../../../src/runtime/vue'
 
 describe('useQRcode', () => {
   const payload = 'https://github.com/sandros94/nuxt-qrcode'
@@ -40,6 +41,55 @@ describe('useQRcode', () => {
 
     expect(svg.value).toBe(renderSVG('updated', { variant: 'circle' }))
     expect(onEncoded).toHaveBeenCalledTimes(2)
+  })
+
+  it('inherits marker settings only when both values specify parts', () => {
+    const app = createApp({})
+    const defaults = ref<QRcodeOptions>({ variant: 'rounded', radius: 0.3 })
+    app.use(installQRcode, {
+      get options() {
+        return defaults.value
+      },
+    })
+    const options = { variant: { pixel: 'circle' }, radius: { pixel: 0.4 } } as const
+    const svg = app.runWithContext(() => useQRcode(payload, options))
+
+    expect(svg.value).toBe(renderSVG(payload, options))
+
+    defaults.value = { variant: { marker: 'rounded', inner: 'circle' }, radius: 0.3 }
+    expect(svg.value).toBe(
+      renderSVG(payload, {
+        variant: { pixel: 'circle', marker: 'rounded', inner: 'circle' },
+        radius: { pixel: 0.4, marker: 0.5 },
+      }),
+    )
+
+    defaults.value.radius = { marker: 0.3 }
+    expect(svg.value).toBe(
+      renderSVG(payload, {
+        variant: { pixel: 'circle', marker: 'rounded', inner: 'circle' },
+        radius: { pixel: 0.4, marker: 0.3 },
+      }),
+    )
+  })
+
+  it('takes only appearance from a preset even with app defaults', () => {
+    const app = createApp({})
+    app.use(installQRcode, { options: { border: 5, variant: { marker: 'circle' } } })
+    const onEncoded = vi.fn<() => void>()
+    const template = { foreground: 'navy', border: 0, maxVersion: 1, onEncoded }
+    const options = { template, variant: { pixel: 'dots' } } as const
+
+    const svg = app.runWithContext(() => useQRcode(payload, options))
+
+    expect(svg.value).toBe(
+      renderSVG(payload, {
+        border: 5,
+        foreground: 'navy',
+        variant: { pixel: 'dots', marker: 'circle' },
+      }),
+    )
+    expect(onEncoded).not.toHaveBeenCalled()
   })
 
   it('unwraps option refs in shallow reactive objects and frozen presets', () => {

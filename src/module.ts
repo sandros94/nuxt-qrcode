@@ -13,6 +13,7 @@ import {
 import type { BarcodeFormat } from 'barcode-detector/pure'
 
 import { DEFAULT_READER_FORMATS } from './runtime/app/_internal/formats'
+import { mergeStyle } from './runtime/core/style'
 import type { QRcodeSettings } from './runtime/core/svg/render'
 
 export type * from './runtime/types'
@@ -63,7 +64,9 @@ export default defineNuxtModule<ModuleOptions>({
 
     const config = nuxt.options.runtimeConfig.public.qrcode
     const formats = config?.reader?.formats ?? options.reader?.formats
-    const { disableNuxtUiIntegration, ...defaults } = { ...options.options, ...config?.options }
+    const { disableNuxtUiIntegration, ...defaults } = mergeStyle<
+      NonNullable<ModuleOptions['options']>
+    >(config?.options ?? {}, options.options ?? {})
 
     if (!disableNuxtUiIntegration && (hasNuxtModule('@nuxt/ui') || hasNuxtModule('@nuxt/ui-pro'))) {
       defaults.foreground ??= 'var(--ui-text-highlighted, #000000)'

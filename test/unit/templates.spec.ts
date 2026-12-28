@@ -28,6 +28,22 @@ describe('defineTemplate', () => {
     expect(renderSVG('ticket', { template })).toBe(renderSVG('ticket', { ...template }))
   })
 
+  it('inherits undefined parts while keeping explicit zero values', () => {
+    const template = defineTemplate({ variant: { marker: 'circle' }, radius: { marker: 1 } })
+    const svg = renderSVG('ticket', {
+      template,
+      variant: { pixel: 'dots', marker: undefined },
+      radius: { pixel: 0, marker: undefined },
+    })
+
+    expect(svg).toBe(
+      renderSVG('ticket', {
+        variant: { pixel: 'dots', marker: 'circle' },
+        radius: { pixel: 0, marker: 1 },
+      }),
+    )
+  })
+
   it('decorates the same body in raw SVG, data URLs and pre-encoded matrices', () => {
     const template = defineTemplate({
       render: ({ body, size, qr }) => `<title>v${qr.version} at ${size}</title>${body}`,
