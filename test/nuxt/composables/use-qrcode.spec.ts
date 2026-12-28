@@ -43,6 +43,18 @@ describe('useQRcode', () => {
     expect(onEncoded).toHaveBeenCalledTimes(2)
   })
 
+  it('stays lazy and calls a reactive observer only once per matrix', () => {
+    const count = ref(0)
+    const text = ref('sample')
+    const svg = useQRcode(text, { onEncoded: () => count.value++ })
+    expect(count.value).toBe(0)
+    expect(svg.value).toBe(renderSVG('sample'))
+    text.value = 'next'
+    expect(svg.value).toBe(renderSVG('next'))
+    expect(svg.value).toBe(renderSVG('next'))
+    expect(count.value).toBe(2)
+  })
+
   it('inherits marker settings only when both values specify parts', () => {
     const app = createApp({})
     const defaults = ref<QRcodeOptions>({ variant: 'rounded', radius: 0.3 })
@@ -90,6 +102,31 @@ describe('useQRcode', () => {
       }),
     )
     expect(onEncoded).not.toHaveBeenCalled()
+  })
+
+  it('unwraps reactive variant and radius parts without re-encoding', () => {
+    const pixel = ref(0.3)
+    const marker = ref<'circle' | 'default'>('circle')
+    const onEncoded = vi.fn<() => void>()
+    const svg = useQRcode(payload, {
+      variant: Object.freeze({ pixel: 'dots', marker }),
+      radius: shallowReactive({ pixel }),
+      onEncoded,
+    })
+    expect(svg.value).toBe(renderSVG(payload, { variant: 'circle', radius: { pixel: 0.3 } }))
+
+    pixel.value = 0
+    marker.value = 'default'
+    expect(svg.value).toBe(renderSVG(payload, { variant: 'dots', radius: { pixel: 0 } }))
+    expect(onEncoded).toHaveBeenCalledOnce()
+  })
+
+  it('detects changes within a reactive byte array', () => {
+    const bytes = ref([65, 66])
+    const svg = useQRcode(bytes)
+    expect(svg.value).toBe(renderSVG([65, 66]))
+    bytes.value[1] = 67
+    expect(svg.value).toBe(renderSVG([65, 67]))
   })
 
   it('unwraps option refs in shallow reactive objects and frozen presets', () => {

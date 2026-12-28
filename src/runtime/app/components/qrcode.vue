@@ -18,11 +18,10 @@ export interface QRcodeEmits {
 
 const props = withDefaults(defineProps<QRcodeProps>(), { invert: undefined, boostEcc: undefined })
 const emit = defineEmits<QRcodeEmits>()
-const onEncoded = (qr: QrCodeGenerateResult) => emit('encoded', qr)
-const { matrix, style } = useMatrix(
-  () => props.value,
-  () => ({ ...props, onEncoded }),
-)
+const { matrix, style } = useMatrix(() => props.value, {
+  options: () => props,
+  encoded: (qr) => emit('encoded', qr),
+})
 const svg = computed(() => renderSVGParts(matrix.value, style.value))
 </script>
 

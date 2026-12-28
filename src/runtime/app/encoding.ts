@@ -8,7 +8,10 @@ import { useQRcodeDefaults } from './defaults'
 /** Track encoding inputs separately so a style edit can reuse the previous matrix. */
 export function useMatrix(
   data: () => QrCodeGenerateData,
-  options: () => QRcodeOptions,
+  {
+    options,
+    encoded,
+  }: { options: () => QRcodeOptions; encoded?: (matrix: QrCodeGenerateResult) => void },
 ): { matrix: ComputedRef<QrCodeGenerateResult>; style: ComputedRef<RenderSVGOptions> } {
   const defaults = useQRcodeDefaults()
   const resolved = computed(() => {
@@ -16,25 +19,49 @@ export function useMatrix(
       withQRcodeDefaults(options(), defaults.options)
 
     return {
-      settings: { border, ecc, maskPattern, minVersion, maxVersion, boostEcc, onEncoded },
+      settings: { border, ecc, maskPattern, minVersion, maxVersion, boostEcc },
+      onEncoded,
       style,
     }
   })
 
-  const settings = computed((previous?: EncodeOptions): EncodeOptions => {
-    const next = resolved.value.settings
-    if (!previous) return next
+  // A listener can invalidate a computed ref even within the same SSR render.
+  const result = computed((previous?: Encoded): Encoded => {
+    const value = data()
+    const { settings, onEncoded } = resolved.value
+    if (previous && matches(previous, { value, settings })) return previous
 
-    let key: keyof EncodeOptions
-    for (key in next) {
-      if (next[key] !== previous[key]) return next
-    }
-
-    return previous
+    const matrix = encode(value, settings)
+    const snapshot = typeof value === 'string' ? value : value.slice()
+    onEncoded?.(matrix)
+    encoded?.(matrix)
+    return { value: snapshot, settings, matrix }
   })
 
   return {
-    matrix: computed(() => encode(data(), settings.value)),
+    matrix: computed(() => result.value.matrix),
     style: computed(() => resolved.value.style),
   }
+}
+
+interface EncodingInputs {
+  value: QrCodeGenerateData
+  settings: Omit<EncodeOptions, 'onEncoded'>
+}
+
+interface Encoded extends EncodingInputs {
+  matrix: QrCodeGenerateResult
+}
+
+function matches(previous: EncodingInputs, { value, settings }: EncodingInputs): boolean {
+  let key: keyof typeof settings
+  for (key in settings) {
+    if (settings[key] !== previous.settings[key]) return false
+  }
+
+  if (typeof value === 'string' || typeof previous.value === 'string')
+    return value === previous.value
+  return (
+    value.length === previous.value.length && value.every((byte, i) => byte === previous.value[i])
+  )
 }
