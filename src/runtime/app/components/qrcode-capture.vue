@@ -2,20 +2,20 @@
 // Ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
 import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
 
-import type { QrcodeReaderError } from '../../errors'
+import type { QRcodeReaderError } from '../../errors'
 import { useImageReader } from '../reader/_images'
 
-export interface QrcodeCaptureProps {
+export interface QRcodeCaptureProps {
   formats?: readonly BarcodeFormat[]
 }
 
-export interface QrcodeCaptureEmits {
+export interface QRcodeCaptureEmits {
   detect: [detectedCodes: DetectedBarcode[]]
-  error: [error: QrcodeReaderError]
+  error: [error: QRcodeReaderError]
 }
 
-const props = defineProps<QrcodeCaptureProps>()
-const emit = defineEmits<QrcodeCaptureEmits>()
+const props = defineProps<QRcodeCaptureProps>()
+const emit = defineEmits<QRcodeCaptureEmits>()
 const { onChange } = useImageReader(props, emit)
 </script>
 

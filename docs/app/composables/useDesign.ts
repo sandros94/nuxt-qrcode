@@ -1,4 +1,4 @@
-import type { QrcodeSettings, SVGVariant } from 'nuxt-qrcode/core'
+import type { QRcodeSettings, SVGVariant } from 'nuxt-qrcode/core'
 
 import { DEFAULT_PAYLOAD, designHash, designQuery, parseDesign, readPayload } from '#shared/design'
 
@@ -6,7 +6,7 @@ export function useDesign(variant?: SVGVariant) {
   const router = useRouter()
   const path = useRoute().path
   const value = ref<string>(DEFAULT_PAYLOAD)
-  const settings = ref<QrcodeSettings>(variant ? { variant } : {})
+  const settings = ref<QRcodeSettings>(variant ? { variant } : {})
   const linkError = ref('')
 
   const links = computed(() => {

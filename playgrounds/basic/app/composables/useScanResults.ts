@@ -1,7 +1,7 @@
-import type { QrcodeReaderError, QrcodeReaderErrorCode } from 'nuxt-qrcode/errors'
+import type { QRcodeReaderError, QRcodeReaderErrorCode } from 'nuxt-qrcode/errors'
 import type { DetectedBarcode } from 'nuxt-qrcode/reader'
 
-const CAMERA_ERRORS = new Map<QrcodeReaderErrorCode, string>([
+const CAMERA_ERRORS = new Map<QRcodeReaderErrorCode, string>([
   ['CAMERA_ACCESS_DENIED', 'Allow camera access in your browser settings and try again.'],
   ['CAMERA_NOT_FOUND', 'No camera found. Connect a camera and try again.'],
   ['CAMERA_UNAVAILABLE', 'Close other apps using your camera and try again.'],
@@ -25,7 +25,7 @@ export function useScanResults() {
 
   const error = ref('')
 
-  function onError({ code }: QrcodeReaderError) {
+  function onError({ code }: QRcodeReaderError) {
     error.value = CAMERA_ERRORS.get(code) ?? 'Could not scan. Try restarting the camera.'
   }
 

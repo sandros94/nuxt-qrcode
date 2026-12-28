@@ -10,7 +10,7 @@ const { results, onDetect, error, onError } = useScanResults()
       <button type="button" @click="error = ''">Try again</button>
     </template>
     <template v-else>
-      <QrcodeStream @error="onError" @detect="onDetect" />
+      <QRcodeStream @error="onError" @detect="onDetect" />
       <section aria-live="polite">
         <h2>Scanned QR codes</h2>
         <p v-if="!results.length">Point your camera at a QR code.</p>

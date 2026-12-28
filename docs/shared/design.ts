@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-import { SVG_VARIANTS, type QrcodeSettings } from '#qrcode/core'
+import { SVG_VARIANTS, type QRcodeSettings } from '#qrcode/core'
 
 export const DEFAULT_PAYLOAD = 'https://nuxt.com'
 export const MAX_IMAGE_URL = 4096
@@ -41,13 +41,13 @@ const design = v.partial(
   }),
 )
 
-export function parseDesign(query: Record<string, unknown>): QrcodeSettings {
+export function parseDesign(query: Record<string, unknown>): QRcodeSettings {
   const parsed = v.safeParse(design, query)
   if (!parsed.success) throw new RangeError('Invalid QR design parameter.')
 
   const { pixel, marker, inner, pixelRadius, markerRadius, innerRadius, ...settings } =
     parsed.output
-  const result: QrcodeSettings = settings
+  const result: QRcodeSettings = settings
 
   if ((result.minVersion ?? 1) > (result.maxVersion ?? 40)) {
     throw new RangeError('The minimum version exceeds the maximum version.')
@@ -68,7 +68,7 @@ export function parseDesign(query: Record<string, unknown>): QrcodeSettings {
   return result
 }
 
-export function designQuery(settings: QrcodeSettings): Record<string, string> {
+export function designQuery(settings: QRcodeSettings): Record<string, string> {
   const { foreground, background, variant, radius, ...options } = settings
   const fields = {
     ...options,
@@ -96,7 +96,7 @@ export function readPayload(hash: string): string | undefined {
   return decodeURIComponent(hash.slice('#value='.length))
 }
 
-export function publicImageURL(value: string, settings: QrcodeSettings): string {
+export function publicImageURL(value: string, settings: QRcodeSettings): string {
   const query = new URLSearchParams({ ...designQuery(settings), value })
   query.sort()
   const url = `/api/v1/qr.svg?${query}`

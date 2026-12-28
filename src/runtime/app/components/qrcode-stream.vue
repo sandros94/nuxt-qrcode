@@ -12,13 +12,13 @@ import {
   watch,
 } from 'vue'
 
-import type { QrcodeReaderError } from '../../errors'
+import type { QRcodeReaderError } from '../../errors'
 import { type CameraCapabilities, startCamera } from '../reader/_camera'
 import { toReaderError } from '../reader/_errors'
 import { useReaderFormats } from '../reader/_formats'
 import { scan, type Track } from '../reader/_scanner'
 
-export interface QrcodeStreamProps {
+export interface QRcodeStreamProps {
   /** Camera constraints. Defaults to the rear camera. */
   constraints?: MediaTrackConstraints
   formats?: readonly BarcodeFormat[]
@@ -30,25 +30,25 @@ export interface QrcodeStreamProps {
   track?: Track
 }
 
-export interface QrcodeStreamSlots {
+export interface QRcodeStreamSlots {
   default?: (props: {}) => VNode[]
   fallback?: () => VNode[]
 }
 
-export interface QrcodeStreamEmits {
+export interface QRcodeStreamEmits {
   'detect': [detectedCodes: DetectedBarcode[]]
   'camera-on': [capabilities: CameraCapabilities]
   'camera-off': []
-  'error': [error: QrcodeReaderError]
+  'error': [error: QRcodeReaderError]
 }
 
-const props = withDefaults(defineProps<QrcodeStreamProps>(), {
+const props = withDefaults(defineProps<QRcodeStreamProps>(), {
   constraints: () => ({ facingMode: 'environment' }),
   paused: false,
   torch: false,
 })
-const emit = defineEmits<QrcodeStreamEmits>()
-defineSlots<QrcodeStreamSlots>()
+const emit = defineEmits<QRcodeStreamEmits>()
+defineSlots<QRcodeStreamSlots>()
 
 const formats = useReaderFormats(props)
 const video = useTemplateRef<HTMLVideoElement>('video')

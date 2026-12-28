@@ -1,16 +1,16 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 
-import Qrcode from '../../../src/runtime/app/components/qrcode.vue'
+import QRcode from '../../../src/runtime/app/components/qrcode.vue'
 import { defineTemplate, encode, renderSVG, SVG_VARIANTS } from '../../../src/runtime/core'
 
-describe('Qrcode component', () => {
+describe('QRcode component', () => {
   const value = 'https://github.com/sandros94/nuxt-qrcode'
 
   it('renders an SVG sized to its matrix with default colors', async () => {
     const side = encode(value).size * 20
 
-    const wrapper = await mountSuspended(Qrcode, { props: { value } })
+    const wrapper = await mountSuspended(QRcode, { props: { value } })
     const svg = wrapper.get('svg')
 
     expect(svg.attributes('xmlns')).toBe('http://www.w3.org/2000/svg')
@@ -22,7 +22,7 @@ describe('Qrcode component', () => {
   it('applies custom dimensions and aspect ratio', async () => {
     const props = { value, width: 200, height: 200, preserveAspectRatio: 'xMidYMid meet' }
 
-    const wrapper = await mountSuspended(Qrcode, { props })
+    const wrapper = await mountSuspended(QRcode, { props })
     const svg = wrapper.get('svg')
 
     expect(svg.attributes('width')).toBe('200')
@@ -34,7 +34,7 @@ describe('Qrcode component', () => {
     const background = 'transparent'
     const foreground = '#FF00FF'
 
-    const wrapper = await mountSuspended(Qrcode, {
+    const wrapper = await mountSuspended(QRcode, {
       props: { value, background, foreground, invert },
     })
 
@@ -47,7 +47,7 @@ describe('Qrcode component', () => {
       invert: true,
       render: ({ body }) => `<title>Ticket</title>${body}`,
     })
-    const wrapper = await mountSuspended(Qrcode, { props: { value, template } })
+    const wrapper = await mountSuspended(QRcode, { props: { value, template } })
 
     for (const invert of [true, false]) {
       if (!invert) await wrapper.setProps({ invert })
@@ -64,7 +64,7 @@ describe('Qrcode component', () => {
   it('boosts by default and respects an explicit false prop', async () => {
     const ticket = 'Ticket 720'
 
-    const wrapper = await mountSuspended(Qrcode, { props: { value: ticket, ecc: 'L' } })
+    const wrapper = await mountSuspended(QRcode, { props: { value: ticket, ecc: 'L' } })
 
     expect(wrapper.emitted('encoded')?.[0]).toEqual([encode(ticket, { ecc: 'Q', boostEcc: false })])
 
@@ -74,7 +74,7 @@ describe('Qrcode component', () => {
   })
 
   it('emits the matrix only when encoding changes', async () => {
-    const wrapper = await mountSuspended(Qrcode, { props: { value } })
+    const wrapper = await mountSuspended(QRcode, { props: { value } })
 
     expect(wrapper.emitted('encoded')).toEqual([[encode(value)]])
 
@@ -90,7 +90,7 @@ describe('Qrcode component', () => {
   })
 
   it('updates when the value changes', async () => {
-    const wrapper = await mountSuspended(Qrcode, { props: { value: 'hello' } })
+    const wrapper = await mountSuspended(QRcode, { props: { value: 'hello' } })
     const initial = wrapper.html()
 
     await wrapper.setProps({ value: 'world' })
@@ -100,7 +100,7 @@ describe('Qrcode component', () => {
   })
 
   it('passes additional attributes to the SVG', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
+    const wrapper = await mountSuspended(QRcode, {
       props: { value },
       attrs: { class: 'my-qrcode', id: 'test-qr' },
     })
@@ -111,7 +111,7 @@ describe('Qrcode component', () => {
 
   describe('variant rendering', () => {
     it.each(SVG_VARIANTS)('renders with variant "%s"', async (variant) => {
-      const wrapper = await mountSuspended(Qrcode, { props: { value, variant } })
+      const wrapper = await mountSuspended(QRcode, { props: { value, variant } })
 
       expect(wrapper.html()).toMatchSnapshot()
     })

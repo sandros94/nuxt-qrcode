@@ -1,5 +1,5 @@
 // Camera startup and capability handling ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
-import { QrcodeReaderError } from '../../errors'
+import { QRcodeReaderError } from '../../errors'
 import { toReaderError } from './_errors'
 
 export type CameraCapabilities = Partial<MediaTrackCapabilities> & { torch?: boolean }
@@ -16,10 +16,10 @@ export async function startCamera(
   { constraints, torch, signal, onEnded }: CameraOptions,
 ): Promise<CameraCapabilities> {
   if (!window.isSecureContext) {
-    throw new QrcodeReaderError('INSECURE_CONTEXT')
+    throw new QRcodeReaderError('INSECURE_CONTEXT')
   }
   if (!navigator.mediaDevices?.getUserMedia) {
-    throw new QrcodeReaderError('CAMERA_UNSUPPORTED')
+    throw new QRcodeReaderError('CAMERA_UNSUPPORTED')
   }
 
   const stream = await requestCamera(constraints)
@@ -38,7 +38,7 @@ export async function startCamera(
   signal.addEventListener('abort', stop, { once: true })
   const [track] = stream.getVideoTracks()
   if (!track || track.readyState === 'ended') {
-    throw new QrcodeReaderError('CAMERA_UNAVAILABLE')
+    throw new QRcodeReaderError('CAMERA_UNAVAILABLE')
   }
 
   track.addEventListener('ended', onEnded, { signal })
@@ -66,11 +66,11 @@ async function requestCamera(constraints: MediaTrackConstraints): Promise<MediaS
     if (cause instanceof Error || cause instanceof DOMException) {
       switch (cause.name) {
         case 'NotAllowedError':
-          throw new QrcodeReaderError('CAMERA_ACCESS_DENIED', { cause })
+          throw new QRcodeReaderError('CAMERA_ACCESS_DENIED', { cause })
         case 'NotFoundError':
-          throw new QrcodeReaderError('CAMERA_NOT_FOUND', { cause })
+          throw new QRcodeReaderError('CAMERA_NOT_FOUND', { cause })
         case 'OverconstrainedError':
-          throw new QrcodeReaderError('CAMERA_CONSTRAINTS_UNSATISFIED', { cause })
+          throw new QRcodeReaderError('CAMERA_CONSTRAINTS_UNSATISFIED', { cause })
       }
     }
     throw toReaderError(cause, 'CAMERA_UNAVAILABLE')
@@ -88,7 +88,7 @@ async function play(video: HTMLVideoElement, { signal }: { signal: AbortSignal }
       video.addEventListener('error', () => reject(video.error), options)
 
       timeout = setTimeout(() => {
-        reject(new QrcodeReaderError('CAMERA_TIMEOUT'))
+        reject(new QRcodeReaderError('CAMERA_TIMEOUT'))
       }, 6000)
 
       // Some cameras report incomplete capabilities until shortly after playback starts.

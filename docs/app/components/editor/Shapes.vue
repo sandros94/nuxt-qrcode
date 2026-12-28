@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { SVG_VARIANTS } from 'nuxt-qrcode/core'
-import type { QrcodeSettings, SVGParts, SVGVariant } from 'nuxt-qrcode/core'
+import type { QRcodeSettings, SVGParts, SVGVariant } from 'nuxt-qrcode/core'
 
-const settings = defineModel<QrcodeSettings>({ required: true })
+const settings = defineModel<QRcodeSettings>({ required: true })
 defineProps<{ expanded: boolean }>()
 
 const variants = [...SVG_VARIANTS]

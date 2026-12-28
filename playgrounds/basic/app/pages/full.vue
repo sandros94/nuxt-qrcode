@@ -8,7 +8,7 @@ const {
   formats,
   trackOptions,
   track,
-} = useQrcodeRead()
+} = useQRcodeRead()
 
 const cameraConstraints = computed(() => {
   const deviceId = selectedCamera.value?.deviceId
@@ -57,7 +57,7 @@ function onCameraReady() {
     <p v-if="!formats.length" role="status">Select a format to start scanning.</p>
     <template v-else>
       <p v-if="error" role="alert">{{ error }}</p>
-      <QrcodeStream
+      <QRcodeStream
         :constraints="cameraConstraints"
         :track
         :formats

@@ -3,27 +3,27 @@
 import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
 import { useTemplateRef, type VNode } from 'vue'
 
-import type { QrcodeReaderError } from '../../errors'
+import type { QRcodeReaderError } from '../../errors'
 import { useImageReader } from '../reader/_images'
 
-export interface QrcodeDropZoneProps {
+export interface QRcodeDropZoneProps {
   formats?: readonly BarcodeFormat[]
 }
 
-export interface QrcodeDropZoneSlots {
+export interface QRcodeDropZoneSlots {
   default?: (props: {}) => VNode[]
   fallback?: () => VNode[]
 }
 
-export interface QrcodeDropZoneEmits {
+export interface QRcodeDropZoneEmits {
   detect: [detectedCodes: DetectedBarcode[]]
   dragover: [isDraggingOver: boolean]
-  error: [error: QrcodeReaderError]
+  error: [error: QRcodeReaderError]
 }
 
-const props = defineProps<QrcodeDropZoneProps>()
-const emit = defineEmits<QrcodeDropZoneEmits>()
-defineSlots<QrcodeDropZoneSlots>()
+const props = defineProps<QRcodeDropZoneProps>()
+const emit = defineEmits<QRcodeDropZoneEmits>()
+defineSlots<QRcodeDropZoneSlots>()
 
 const { isActive, readImages, onChange } = useImageReader(props, emit)
 const picker = useTemplateRef<HTMLInputElement>('picker')

@@ -8,15 +8,15 @@ import {
   toValue,
 } from 'vue'
 
-import { type QrcodeOptions, renderSVG } from '../../core/svg/render'
+import { type QRcodeOptions, renderSVG } from '../../core/svg/render'
 import { useMatrix } from '../encoding'
 
-export type UseQrcodeOptions = { [K in keyof QrcodeOptions]: MaybeRef<QrcodeOptions[K]> }
+export type UseQRcodeOptions = { [K in keyof QRcodeOptions]: MaybeRef<QRcodeOptions[K]> }
 
 /** React to changes in the payload, options, or individual option refs. */
-export function useQrcode(
+export function useQRcode(
   data: MaybeRefOrGetter<QrCodeGenerateData>,
-  options: MaybeRefOrGetter<UseQrcodeOptions> = {},
+  options: MaybeRefOrGetter<UseQRcodeOptions> = {},
 ): ComputedRef<string> {
   const { matrix, style } = useMatrix(
     () => toValue(data),
@@ -24,4 +24,9 @@ export function useQrcode(
   )
 
   return computed(() => renderSVG(matrix.value, style.value))
+}
+
+export {
+  /** @deprecated Use useQRcode instead. */
+  useQRcode as useQrcode,
 }

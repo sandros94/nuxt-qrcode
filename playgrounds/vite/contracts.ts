@@ -1,16 +1,16 @@
 import { defineTemplate, encode, renderSVG, toDataURL } from 'nuxt-qrcode/core'
-import type { QrcodeReaderError } from 'nuxt-qrcode/errors'
-import type { Qrcode, QrcodeStream, DetectedBarcode, QrcodeReaderErrorCode } from 'nuxt-qrcode/vue'
+import type { QRcodeReaderError } from 'nuxt-qrcode/errors'
+import type { QRcode, QRcodeStream, DetectedBarcode, QRcodeReaderErrorCode } from 'nuxt-qrcode/vue'
 
-type CodeProps = InstanceType<typeof Qrcode>['$props']
-type StreamProps = InstanceType<typeof QrcodeStream>['$props']
+type CodeProps = InstanceType<typeof QRcode>['$props']
+type StreamProps = InstanceType<typeof QRcodeStream>['$props']
 
 export const code: CodeProps = { value: 'Ticket', template: defineTemplate({ variant: 'circle' }) }
 export const stream: StreamProps = {
   formats: ['qr_code'],
   onError(error) {
-    const failure: QrcodeReaderError = error
-    return failure.code satisfies QrcodeReaderErrorCode
+    const failure: QRcodeReaderError = error
+    return failure.code satisfies QRcodeReaderErrorCode
   },
   onDetect(codes) {
     const detected: DetectedBarcode[] = codes

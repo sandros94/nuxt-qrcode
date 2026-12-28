@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createDetector, QrcodeReaderError } from '../../src/runtime/app/detector'
-import { encode, QrcodeEncodeError, renderSVG } from '../../src/runtime/core'
+import { createDetector, QRcodeReaderError } from '../../src/runtime/app/detector'
+import { encode, QRcodeEncodeError, renderSVG } from '../../src/runtime/core'
 import * as errors from '../../src/runtime/errors'
 import { BarcodeWriterError, writeBarcode } from '../../src/runtime/writer'
 
@@ -28,8 +28,8 @@ vi.mock('zxing-wasm/writer', () => ({
 }))
 
 it('shares the same error constructors across public entries', () => {
-  expect(QrcodeEncodeError).toBe(errors.QrcodeEncodeError)
-  expect(QrcodeReaderError).toBe(errors.QrcodeReaderError)
+  expect(QRcodeEncodeError).toBe(errors.QRcodeEncodeError)
+  expect(QRcodeReaderError).toBe(errors.QRcodeReaderError)
   expect(BarcodeWriterError).toBe(errors.BarcodeWriterError)
 })
 
@@ -40,13 +40,13 @@ describe('encode', () => {
     expect(encode(url).version).toBe(2)
     expect(() => encode(url, { maxVersion: 1 })).toThrow(
       expect.objectContaining({
-        name: 'QrcodeEncodeError',
+        name: 'QRcodeEncodeError',
         code: 'DATA_TOO_LONG',
         cause: expect.any(RangeError),
       }),
     )
-    expect(() => renderSVG(url, { maxVersion: 1 })).toThrow(QrcodeEncodeError)
-    expect(() => encode('1'.repeat(7090))).toThrow(QrcodeEncodeError)
+    expect(() => renderSVG(url, { maxVersion: 1 })).toThrow(QRcodeEncodeError)
+    expect(() => encode('1'.repeat(7090))).toThrow(QRcodeEncodeError)
     expect(() => encode(url, { border: -1 })).toThrow(
       expect.objectContaining({ name: 'RangeError' }),
     )
@@ -75,7 +75,7 @@ describe('createDetector', () => {
     fallback.prepare.mockRejectedValueOnce(load)
 
     await expect(createDetector()).rejects.toMatchObject({
-      name: 'QrcodeReaderError',
+      name: 'QRcodeReaderError',
       code: 'DETECTOR_LOAD_FAILED',
       cause: load,
     })
@@ -87,7 +87,7 @@ describe('createDetector', () => {
 
     await expect(detector.detect(image)).resolves.toEqual([])
     const detection = detector.detect(image)
-    await expect(detection).rejects.toBeInstanceOf(QrcodeReaderError)
+    await expect(detection).rejects.toBeInstanceOf(QRcodeReaderError)
     await expect(detection).rejects.toMatchObject({ code: 'DETECTION_FAILED', cause: failure })
   })
 })

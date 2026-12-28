@@ -21,8 +21,8 @@ test('bundles the error constructors without reader or writer assets', async () 
   expect(result.output.map((file) => file.fileName)).toEqual([expect.stringMatching(/\.js$/)])
   expect(result.output[0]).toMatchObject({
     exports: expect.arrayContaining([
-      'QrcodeEncodeError',
-      'QrcodeReaderError',
+      'QRcodeEncodeError',
+      'QRcodeReaderError',
       'BarcodeWriterError',
     ]),
   })

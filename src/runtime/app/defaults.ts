@@ -1,15 +1,15 @@
 import type { BarcodeFormat } from 'barcode-detector/pure'
 import { hasInjectionContext, inject, type InjectionKey } from 'vue'
 
-import type { QrcodeSettings } from '../core/svg/render'
+import type { QRcodeSettings } from '../core/svg/render'
 
-export interface QrcodeDefaults {
-  options?: QrcodeSettings
+export interface QRcodeDefaults {
+  options?: QRcodeSettings
   formats?: readonly BarcodeFormat[]
 }
 
-export const qrcodeDefaults: InjectionKey<QrcodeDefaults> = Symbol('nuxt-qrcode')
+export const qrcodeDefaults: InjectionKey<QRcodeDefaults> = Symbol('nuxt-qrcode')
 
-export function useQrcodeDefaults(): QrcodeDefaults {
+export function useQRcodeDefaults(): QRcodeDefaults {
   return hasInjectionContext() ? inject(qrcodeDefaults, {}) : {}
 }

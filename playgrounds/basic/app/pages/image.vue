@@ -2,7 +2,7 @@
 import { toDataURL } from 'nuxt-qrcode/core'
 
 const text = ref('ciao')
-const clientSVG = useQrcode(text, { variant: 'rounded' })
+const clientSVG = useQRcode(text, { variant: 'rounded' })
 const { data: serverImage, error } = await useFetch('/api/generate', {
   method: 'POST',
   body: { data: text },

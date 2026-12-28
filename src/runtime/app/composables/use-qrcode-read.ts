@@ -14,7 +14,7 @@ import {
 } from 'vue'
 
 import { DEFAULT_READER_FORMATS } from '../_internal/formats'
-import { useQrcodeDefaults } from '../defaults'
+import { useQRcodeDefaults } from '../defaults'
 import type { Track } from '../reader/_scanner'
 
 const BARCODE_FORMATS = [
@@ -70,11 +70,11 @@ const BARCODE_FORMATS = [
 
 export type BarcodeFormats = Partial<Record<BarcodeFormat, boolean>>
 
-export interface UseQrcodeReadOptions {
+export interface UseQRcodeReadOptions {
   formats?: MaybeRefOrGetter<BarcodeFormats>
 }
 
-export interface QrcodeReader {
+export interface QRcodeReader {
   availableFormats: BarcodeFormats
   formats: ComputedRef<BarcodeFormat[]>
   cameras: Ref<MediaDeviceInfo[]>
@@ -88,8 +88,8 @@ export interface QrcodeReader {
 }
 
 /** Configure format, tracking and camera controls without requesting camera permission. */
-export function useQrcodeRead(options: UseQrcodeReadOptions = {}): QrcodeReader {
-  const defaults = useQrcodeDefaults()
+export function useQRcodeRead(options: UseQRcodeReadOptions = {}): QRcodeReader {
+  const defaults = useQRcodeDefaults()
   const availableFormats = reactive<BarcodeFormats>({})
 
   watch(
@@ -223,4 +223,9 @@ function paintCenterText(detectedCodes: DetectedBarcode[], ctx: CanvasRenderingC
     ctx.fillStyle = '#5cb984'
     ctx.fillText(rawValue, centerX, centerY)
   }
+}
+
+export {
+  /** @deprecated Use useQRcodeRead instead. */
+  useQRcodeRead as useQrcodeRead,
 }

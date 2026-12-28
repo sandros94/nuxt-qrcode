@@ -24,21 +24,21 @@ export default defineNuxtConfig({
 import { toDataURL } from 'nuxt-qrcode/core'
 
 const ticket = ref('Ticket 720')
-const svg = useQrcode(ticket)
+const svg = useQRcode(ticket)
 </script>
 
 <template>
-  <Qrcode :value="ticket" width="240" />
+  <QRcode :value="ticket" width="240" />
   <a :href="toDataURL(svg)" download="ticket.svg">Download ticket</a>
-  <QrcodeCapture @detect="(codes) => (ticket = codes[0]?.rawValue ?? ticket)" />
+  <QRcodeCapture @detect="(codes) => (ticket = codes[0]?.rawValue ?? ticket)" />
 </template>
 ```
 
-In Vue, `useQrcode(data, options)` returns a computed ref. In a Nuxt server route, it returns a string. Both use the same renderer and module defaults.
+In Vue, `useQRcode(data, options)` returns a computed ref. In a Nuxt server route, it returns a string. Both use the same renderer and module defaults.
 
 ## Vite and other runtimes
 
-Use `nuxt-qrcode/core` without a plugin, Vue or a DOM. Export a template from your package and pass it directly to the renderer, composable or `Qrcode` component.
+Use `nuxt-qrcode/core` without a plugin, Vue or a DOM. Export a template from your package and pass it directly to the renderer, composable or `QRcode` component.
 
 ```ts
 import { defineTemplate, encode, renderSVG } from 'nuxt-qrcode/core'
@@ -70,15 +70,15 @@ Pass a string including the check digit. See [barcode formats and options](docs/
 
 ## Reading codes
 
-- `QrcodeCapture` reads files. `QrcodeDropZone` accepts dropped images and keyboard selection.
-- `QrcodeStream` renders its preview during SSR. It requests camera access after mounting on HTTPS or localhost. Set `paused` to release the camera.
+- `QRcodeCapture` reads files. `QRcodeDropZone` accepts dropped images and keyboard selection.
+- `QRcodeStream` renders its preview during SSR. It requests camera access after mounting on HTTPS or localhost. Set `paused` to release the camera.
 - `createDetector(formats)` from `nuxt-qrcode/reader` reads images without Vue. It uses the browser's native detector when supported and loads a local WebAssembly fallback as needed.
 
 Listen for `detect` and `error` on all three components. Treat decoded text as untrusted input.
 
 ## Handling errors
 
-Import `QrcodeEncodeError`, `QrcodeReaderError` and `BarcodeWriterError` from `nuxt-qrcode/errors` to [handle failures by code](docs/content/1.guide/7.errors.md) without adding WebAssembly assets to your build. Each feature also exports its own error class.
+Import `QRcodeEncodeError`, `QRcodeReaderError` and `BarcodeWriterError` from `nuxt-qrcode/errors` to [handle failures by code](docs/content/1.guide/7.errors.md) without adding WebAssembly assets to your build. Each feature also exports its own error class.
 
 ## Development
 

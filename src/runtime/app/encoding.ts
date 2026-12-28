@@ -2,18 +2,18 @@ import type { QrCodeGenerateData, QrCodeGenerateResult } from 'uqr'
 import { computed, type ComputedRef } from 'vue'
 
 import { encode, type EncodeOptions } from '../core/encode'
-import { withQrcodeDefaults, type QrcodeOptions, type RenderSVGOptions } from '../core/svg/render'
-import { useQrcodeDefaults } from './defaults'
+import { withQRcodeDefaults, type QRcodeOptions, type RenderSVGOptions } from '../core/svg/render'
+import { useQRcodeDefaults } from './defaults'
 
 /** Track encoding inputs separately so a style edit can reuse the previous matrix. */
 export function useMatrix(
   data: () => QrCodeGenerateData,
-  options: () => QrcodeOptions,
+  options: () => QRcodeOptions,
 ): { matrix: ComputedRef<QrCodeGenerateResult>; style: ComputedRef<RenderSVGOptions> } {
-  const defaults = useQrcodeDefaults()
+  const defaults = useQRcodeDefaults()
   const resolved = computed(() => {
     const { border, ecc, maskPattern, minVersion, maxVersion, boostEcc, onEncoded, ...style } =
-      withQrcodeDefaults(options(), defaults.options)
+      withQRcodeDefaults(options(), defaults.options)
 
     return {
       settings: { border, ecc, maskPattern, minVersion, maxVersion, boostEcc, onEncoded },

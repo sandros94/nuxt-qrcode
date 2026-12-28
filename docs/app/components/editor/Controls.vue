@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { QrcodeSettings } from 'nuxt-qrcode/core'
+import type { QRcodeSettings } from 'nuxt-qrcode/core'
 
-const settings = defineModel<QrcodeSettings>({ required: true })
+const settings = defineModel<QRcodeSettings>({ required: true })
 defineProps<{ expanded: boolean }>()
 
 const colors = [
   { key: 'foreground', label: 'Foreground', fallback: '#000000' },
   { key: 'background', label: 'Background', fallback: '#ffffff' },
 ] as const
-const corrections: NonNullable<QrcodeSettings['ecc']>[] = ['L', 'M', 'Q', 'H']
+const corrections: NonNullable<QRcodeSettings['ecc']>[] = ['L', 'M', 'Q', 'H']
 const versions = Array.from({ length: 40 }, (_, i) => i + 1)
 const masks = [
   { label: 'Automatic', value: -1 },

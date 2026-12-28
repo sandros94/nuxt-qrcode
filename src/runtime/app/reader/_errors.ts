@@ -1,5 +1,5 @@
-import { QrcodeReaderError, type QrcodeReaderErrorCode } from '../../errors'
+import { QRcodeReaderError, type QRcodeReaderErrorCode } from '../../errors'
 
-export function toReaderError(cause: unknown, code: QrcodeReaderErrorCode): QrcodeReaderError {
-  return cause instanceof QrcodeReaderError ? cause : new QrcodeReaderError(code, { cause })
+export function toReaderError(cause: unknown, code: QRcodeReaderErrorCode): QRcodeReaderError {
+  return cause instanceof QRcodeReaderError ? cause : new QRcodeReaderError(code, { cause })
 }

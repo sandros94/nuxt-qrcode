@@ -1,10 +1,10 @@
 /** The payload exceeds the capacity of the selected QR versions and correction level. */
-export class QrcodeEncodeError extends RangeError {
+export class QRcodeEncodeError extends RangeError {
   readonly code = 'DATA_TOO_LONG'
 
   constructor(options?: ErrorOptions) {
     super('Data too long for this QR code. Shorten it or allow a larger version.', options)
-    this.name = 'QrcodeEncodeError'
+    this.name = 'QRcodeEncodeError'
   }
 }
 
@@ -24,15 +24,15 @@ const readerMessages = {
 }
 
 /** Handle unfamiliar codes with a fallback as more reader failures are distinguished. */
-export type QrcodeReaderErrorCode = keyof typeof readerMessages
+export type QRcodeReaderErrorCode = keyof typeof readerMessages
 
 /** Emitted by reader components or rejected by the detector. Inspect `cause` for the original failure. */
-export class QrcodeReaderError extends Error {
-  readonly code: QrcodeReaderErrorCode
+export class QRcodeReaderError extends Error {
+  readonly code: QRcodeReaderErrorCode
 
-  constructor(code: QrcodeReaderErrorCode, options?: ErrorOptions) {
+  constructor(code: QRcodeReaderErrorCode, options?: ErrorOptions) {
     super(readerMessages[code], options)
-    this.name = 'QrcodeReaderError'
+    this.name = 'QRcodeReaderError'
     this.code = code
   }
 }

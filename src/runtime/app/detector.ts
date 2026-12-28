@@ -3,13 +3,13 @@ import type { BarcodeDetector, BarcodeFormat } from 'barcode-detector/pure'
 import { DEFAULT_READER_FORMATS } from './_internal/formats'
 import { toReaderError } from './reader/_errors'
 
-export { QrcodeReaderError, type QrcodeReaderErrorCode } from '../errors'
+export { QRcodeReaderError, type QRcodeReaderErrorCode } from '../errors'
 export type { BarcodeFormat, DetectedBarcode, Point2D } from 'barcode-detector/pure'
 export type Detector = Pick<BarcodeDetector, 'detect'>
 
 /**
  * Prefer native detection and fall back to the local reader for unsupported formats or inputs.
- * Creation and detection reject with `QrcodeReaderError`. No matches resolve to an empty array.
+ * Creation and detection reject with `QRcodeReaderError`. No matches resolve to an empty array.
  */
 export async function createDetector(
   formats: readonly BarcodeFormat[] = DEFAULT_READER_FORMATS,

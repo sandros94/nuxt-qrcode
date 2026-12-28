@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 
 import {
-  addComponentsDir,
+  addComponent,
   addImportsDir,
   addPlugin,
   addServerImportsDir,
@@ -13,9 +13,10 @@ import {
 import type { BarcodeFormat } from 'barcode-detector/pure'
 
 import { DEFAULT_READER_FORMATS } from './runtime/app/_internal/formats'
-import type { QrcodeSettings } from './runtime/core/svg/render'
+import type { QRcodeSettings } from './runtime/core/svg/render'
 
 export type * from './runtime/types'
+export type * from './runtime/legacy'
 
 export interface ModuleOptions {
   /** Register components globally rather than importing them on demand. */
@@ -25,7 +26,7 @@ export interface ModuleOptions {
     formats?: BarcodeFormat[]
   }
   /** Serializable defaults shared by Vue and Nitro. */
-  options?: QrcodeSettings & {
+  options?: QRcodeSettings & {
     disableNuxtUiIntegration?: boolean
   }
 }
@@ -77,11 +78,24 @@ export default defineNuxtModule<ModuleOptions>({
     addPlugin(resolver.resolve('./runtime/plugin'))
     addImportsDir(resolver.resolve('./runtime/app/composables'))
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
-    addComponentsDir({
-      path: resolver.resolve('./runtime/app/components'),
-      global: options.global,
-      watch: false,
-    })
+
+    // Nuxt infers Qrcode from the filename. Register both spellings against the same SFC.
+    const components = {
+      QRcode: 'qrcode',
+      QRcodeCapture: 'qrcode-capture',
+      QRcodeDropZone: 'qrcode-drop-zone',
+      QRcodeStream: 'qrcode-stream',
+    }
+    for (const [name, file] of Object.entries(components)) {
+      const filePath = resolver.resolve(`./runtime/app/components/${file}.vue`)
+      addComponent({ name, filePath, global: options.global })
+      addComponent({
+        name: name.replace('QRcode', 'Qrcode'),
+        filePath,
+        global: options.global,
+        meta: { description: `@deprecated Use ${name} instead.` },
+      })
+    }
   },
 })
 
@@ -95,7 +109,7 @@ declare module '@nuxt/schema' {
   interface PublicRuntimeConfig {
     qrcode: {
       reader: Required<NonNullable<ModuleOptions['reader']>>
-      options: QrcodeSettings
+      options: QRcodeSettings
     }
   }
 }

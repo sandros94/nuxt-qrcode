@@ -30,7 +30,7 @@ const invert = ref(false)
       Radius
       <input v-model.number="radius" name="radius" type="range" min="0" max="1" step="0.05" />
     </label>
-    <Qrcode
+    <QRcode
       role="img"
       aria-label="Generated QR code"
       :value="text"

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { toDataURL } from 'nuxt-qrcode/core'
 import {
-  Qrcode,
-  QrcodeCapture,
-  QrcodeDropZone,
-  QrcodeStream,
-  useQrcode,
+  QRcode,
+  QRcodeCapture,
+  QRcodeDropZone,
+  QRcodeStream,
+  useQRcode,
   type DetectedBarcode,
 } from 'nuxt-qrcode/vue'
 import { writeBarcode } from 'nuxt-qrcode/writer'
@@ -14,7 +14,7 @@ import { ref, watch } from 'vue'
 import { ticket } from './template'
 
 const text = ref('Ticket 720')
-const svg = useQrcode(text, { template: ticket })
+const svg = useQRcode(text, { template: ticket })
 const scanning = ref(false)
 const status = ref('')
 const barcode = ref('')
@@ -46,17 +46,17 @@ function showError(error: Error) {
   <main>
     <h1>Entry ticket</h1>
     <label>Ticket number <input v-model="text" maxlength="100" /></label>
-    <Qrcode :value="text" :template="ticket" width="240" />
+    <QRcode :value="text" :template="ticket" width="240" />
     <a :href="toDataURL(svg)" download="ticket.svg">Download SVG</a>
     <button type="button" @click="writeTicket">Write barcode</button>
     <img v-if="barcode" :src="barcode" alt="Code 128 ticket" style="max-width: 100%" />
     <h2>Read a ticket</h2>
-    <QrcodeCapture :formats="['qr_code', 'code_128']" @detect="showCodes" @error="showError" />
-    <QrcodeDropZone @detect="showCodes" @error="showError" />
+    <QRcodeCapture :formats="['qr_code', 'code_128']" @detect="showCodes" @error="showError" />
+    <QRcodeDropZone @detect="showCodes" @error="showError" />
     <button type="button" @click="scanning = !scanning">
       {{ scanning ? 'Stop camera' : 'Start camera' }}
     </button>
-    <QrcodeStream v-if="scanning" @detect="showCodes" @error="showError" />
+    <QRcodeStream v-if="scanning" @detect="showCodes" @error="showError" />
     <output>{{ status }}</output>
   </main>
 </template>

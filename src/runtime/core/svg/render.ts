@@ -69,9 +69,9 @@ export interface RenderSVGOptions extends SVGStyle {
 }
 
 /** Encoding and styling options that can be serialized in Nuxt config. */
-export interface QrcodeSettings extends SVGStyle, Omit<EncodeOptions, 'onEncoded'> {}
+export interface QRcodeSettings extends SVGStyle, Omit<EncodeOptions, 'onEncoded'> {}
 
-export interface QrcodeOptions extends RenderSVGOptions, EncodeOptions {}
+export interface QRcodeOptions extends RenderSVGOptions, EncodeOptions {}
 
 /** Define a reusable appearance independently of the payload and encoding policy. */
 /* @__NO_SIDE_EFFECTS__ */
@@ -82,7 +82,7 @@ export function defineTemplate<const T extends SVGTemplate>(
 }
 
 /** Encode text or bytes and render the resulting SVG. */
-export function renderSVG(data: QrCodeGenerateData, options?: QrcodeOptions): string
+export function renderSVG(data: QrCodeGenerateData, options?: QRcodeOptions): string
 /** Restyle an existing matrix without changing its encoding or quiet zone. */
 export function renderSVG(
   qr: QrCodeGenerateResult,
@@ -90,7 +90,7 @@ export function renderSVG(
 ): string
 export function renderSVG(
   input: QrCodeGenerateData | QrCodeGenerateResult,
-  options: QrcodeOptions = {},
+  options: QRcodeOptions = {},
 ): string {
   const qr = typeof input === 'object' && 'data' in input ? input : encode(input, options)
   const { size, body } = renderSVGParts(qr, options)
@@ -163,10 +163,10 @@ export function renderSVGParts(
 }
 
 /** Explicit options take precedence over template styles and app defaults. */
-export function withQrcodeDefaults(
-  options: QrcodeOptions,
-  defaults?: QrcodeSettings,
-): QrcodeOptions {
+export function withQRcodeDefaults(
+  options: QRcodeOptions,
+  defaults?: QRcodeSettings,
+): QRcodeOptions {
   if (!defaults) return options
 
   return mergeStyle(options, mergeStyle(options.template ?? {}, defaults))
@@ -195,7 +195,7 @@ function resolveParts<T extends SVGVariant | number>(
   return { pixel: setting?.pixel ?? fallback, marker, inner: setting?.inner ?? marker }
 }
 
-function mergeStyle(options: QrcodeOptions, defaults?: QrcodeSettings): QrcodeOptions {
+function mergeStyle(options: QRcodeOptions, defaults?: QRcodeSettings): QRcodeOptions {
   if (!defaults) return options
 
   const resolved = {

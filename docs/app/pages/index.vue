@@ -26,7 +26,7 @@ useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
       >
       <figure class="grid justify-items-center gap-5">
         <NuxtLink to="/guide/quick-start">
-          <Qrcode
+          <QRcode
             value="https://qrcode.s94.dev/guide/quick-start"
             :variant="{ pixel: 'rounded', marker: 'default' }"
             :border="2"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QrcodeReaderError } from 'nuxt-qrcode/errors'
+import type { QRcodeReaderError } from 'nuxt-qrcode/errors'
 import type { DetectedBarcode } from 'nuxt-qrcode/reader'
 
 const props = defineProps<{ mode: 'camera' | 'file' | 'drop' }>()
@@ -13,7 +13,7 @@ function show(codes: DetectedBarcode[]) {
   scanning.value = false
 }
 
-function failed({ code }: QrcodeReaderError) {
+function failed({ code }: QRcodeReaderError) {
   scanning.value = false
   if (code === 'DETECTOR_LOAD_FAILED') {
     result.value = 'Could not load the reader. Check your connection and try again.'
@@ -48,22 +48,22 @@ function acceptFilesOnly(event: DragEvent) {
         :label="scanning ? 'Stop camera' : 'Start camera'"
         @click="scanning = !scanning"
       />
-      <QrcodeStream v-if="scanning" class="aspect-video" @detect="show" @error="failed" />
+      <QRcodeStream v-if="scanning" class="aspect-video" @detect="show" @error="failed" />
     </template>
-    <QrcodeCapture
+    <QRcodeCapture
       v-else-if="mode === 'file'"
       class="min-w-0 max-w-full file:me-3 file:cursor-pointer file:rounded-md file:bg-primary file:px-3 file:py-2 file:text-inverted"
       @detect="show"
       @error="failed"
     />
     <div v-else @drop.capture="acceptFilesOnly">
-      <QrcodeDropZone
+      <QRcodeDropZone
         class="cursor-pointer rounded-lg border border-dashed border-accented p-8 text-center"
         @detect="show"
         @error="failed"
       >
         Drop an image here or choose a file
-      </QrcodeDropZone>
+      </QRcodeDropZone>
     </div>
     <output class="whitespace-pre-wrap wrap-anywhere" aria-live="polite">{{ result }}</output>
     <UButton

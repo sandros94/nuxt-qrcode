@@ -6,11 +6,11 @@ import type { ModuleOptions } from '../../../src/module'
 import * as camera from '../../../src/runtime/app/reader/_camera'
 import * as scanner from '../../../src/runtime/app/reader/_scanner'
 import {
-  QrcodeStream,
-  QrcodeCapture,
-  QrcodeDropZone,
-  useQrcodeRead,
-  type QrcodeReader,
+  QRcodeStream,
+  QRcodeCapture,
+  QRcodeDropZone,
+  useQRcodeRead,
+  type QRcodeReader,
 } from '../../../src/runtime/vue'
 
 describe('reader defaults', () => {
@@ -19,7 +19,7 @@ describe('reader defaults', () => {
 
     const wrapper = await mountSuspended({
       setup() {
-        const { formats } = useQrcodeRead()
+        const { formats } = useQRcodeRead()
         return () => formats.value.join(',')
       },
     })
@@ -28,7 +28,7 @@ describe('reader defaults', () => {
   })
 })
 
-describe('QrcodeStream', () => {
+describe('QRcodeStream', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -50,10 +50,10 @@ describe('QrcodeStream', () => {
       },
     })
 
-    const wrapper = mount(QrcodeStream)
+    const wrapper = mount(QRcodeStream)
     await flushPromises()
 
-    expect(wrapper.emitted('error')).toMatchObject([[{ name: 'QrcodeReaderError', code, cause }]])
+    expect(wrapper.emitted('error')).toMatchObject([[{ name: 'QRcodeReaderError', code, cause }]])
     wrapper.unmount()
   })
 
@@ -71,7 +71,7 @@ describe('QrcodeStream', () => {
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream } })
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValueOnce(cause)
 
-    const wrapper = mount(QrcodeStream)
+    const wrapper = mount(QRcodeStream)
     await flushPromises()
 
     expect(track.stop).toHaveBeenCalledOnce()
@@ -86,10 +86,10 @@ describe('QrcodeStream', () => {
       enumerateDevices: async () => [front, rear],
     })
     vi.stubGlobal('navigator', { mediaDevices })
-    let reader!: QrcodeReader
+    let reader!: QRcodeReader
     const wrapper = mount({
       setup() {
-        reader = useQrcodeRead()
+        reader = useQRcodeRead()
         return () => null
       },
     })
@@ -107,7 +107,7 @@ describe('QrcodeStream', () => {
     vi.spyOn(camera, 'startCamera')
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('Unavailable'))
-    const wrapper = mount(QrcodeStream, { props: { paused: true } })
+    const wrapper = mount(QRcodeStream, { props: { paused: true } })
     await flushPromises()
     expect(wrapper.emitted('camera-off')).toBeUndefined()
     await wrapper.setProps({ paused: false })
@@ -126,7 +126,7 @@ describe('QrcodeStream', () => {
     const stop = vi.fn<() => void>()
     vi.stubGlobal('isSecureContext', true)
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
-    const wrapper = await mountSuspended(QrcodeStream, { props: { paused: true } })
+    const wrapper = await mountSuspended(QRcodeStream, { props: { paused: true } })
     expect(getUserMedia).not.toHaveBeenCalled()
 
     await wrapper.setProps({ paused: false })
@@ -144,7 +144,7 @@ describe('image readers', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('reports a rejected image URL without including the URL in the message', async () => {
-    const wrapper = mount(QrcodeDropZone)
+    const wrapper = mount(QRcodeDropZone)
 
     await wrapper.trigger('drop', {
       dataTransfer: { files: [], getData: () => 'https://other.invalid/private.png' },
@@ -170,7 +170,7 @@ describe('image readers', () => {
         }
       },
     )
-    const wrapper = mount(QrcodeDropZone)
+    const wrapper = mount(QRcodeDropZone)
     await wrapper.trigger('drop', {
       dataTransfer: {
         files: [new File([], 'ticket.png')],
@@ -183,7 +183,7 @@ describe('image readers', () => {
     wrapper.unmount()
   })
 
-  it.each([QrcodeCapture, QrcodeDropZone])(
+  it.each([QRcodeCapture, QRcodeDropZone])(
     'passes the requested formats and returns native detections',
     async (component) => {
       const codes = [{ rawValue: 'A21' }]

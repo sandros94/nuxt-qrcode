@@ -1,5 +1,5 @@
 import { toDataURL } from '#qrcode/core'
-import { useQrcode } from '#qrcode/server/utils/use-qrcode'
+import { useQRcode } from '#qrcode/server/utils/use-qrcode'
 
 export default defineEventHandler(async (event) => {
   const { data } = await readBody<{ data?: string }>(event)
@@ -11,5 +11,5 @@ export default defineEventHandler(async (event) => {
     })
 
   setHeader(event, 'Cache-Control', 'no-store')
-  return toDataURL(useQrcode(data, { variant: 'pixelated' }))
+  return toDataURL(useQRcode(data, { variant: 'pixelated' }))
 })

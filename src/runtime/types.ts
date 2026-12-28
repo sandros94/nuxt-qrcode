@@ -1,7 +1,7 @@
 export type { BarcodeFormat, DetectedBarcode, Point2D } from 'barcode-detector/pure'
 export type {
-  QrcodeOptions,
-  QrcodeSettings,
+  QRcodeOptions,
+  QRcodeSettings,
   RenderSVGOptions,
   SVGParts,
   SVGStyle,
@@ -11,19 +11,19 @@ export type {
 } from './core/svg/render'
 export type {
   BarcodeFormats,
-  QrcodeReader,
-  UseQrcodeReadOptions,
+  QRcodeReader,
+  UseQRcodeReadOptions,
 } from './app/composables/use-qrcode-read'
-export type { QrcodeReaderError, QrcodeReaderErrorCode } from './errors'
-export type { QrcodeProps, QrcodeEmits } from './app/components/qrcode.vue'
-export type { QrcodeCaptureProps, QrcodeCaptureEmits } from './app/components/qrcode-capture.vue'
+export type { QRcodeReaderError, QRcodeReaderErrorCode } from './errors'
+export type { QRcodeProps, QRcodeEmits } from './app/components/qrcode.vue'
+export type { QRcodeCaptureProps, QRcodeCaptureEmits } from './app/components/qrcode-capture.vue'
 export type {
-  QrcodeDropZoneProps,
-  QrcodeDropZoneEmits,
-  QrcodeDropZoneSlots,
+  QRcodeDropZoneProps,
+  QRcodeDropZoneEmits,
+  QRcodeDropZoneSlots,
 } from './app/components/qrcode-drop-zone.vue'
 export type {
-  QrcodeStreamProps,
-  QrcodeStreamEmits,
-  QrcodeStreamSlots,
+  QRcodeStreamProps,
+  QRcodeStreamEmits,
+  QRcodeStreamSlots,
 } from './app/components/qrcode-stream.vue'

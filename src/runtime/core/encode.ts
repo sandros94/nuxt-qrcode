@@ -5,7 +5,7 @@ import {
   type QrCodeGenerateResult,
 } from 'uqr'
 
-import { QrcodeEncodeError } from '../errors'
+import { QRcodeEncodeError } from '../errors'
 
 export interface EncodeOptions extends Omit<QrCodeGenerateOptions, 'invert'> {
   /** Minimum error correction level. Set `boostEcc: false` to use this level exactly. Defaults to `M`. */
@@ -18,7 +18,7 @@ export interface EncodeOptions extends Omit<QrCodeGenerateOptions, 'invert'> {
 
 /**
  * Encode dark modules as true, with a four-module quiet zone by default.
- * @throws {QrcodeEncodeError} If the payload does not fit.
+ * @throws {QRcodeEncodeError} If the payload does not fit.
  * @throws {RangeError} If a setting or byte is out of range.
  */
 export function encode(
@@ -49,7 +49,7 @@ export function encode(
   if (!Number.isInteger(maskPattern) || maskPattern < -1 || maskPattern > 7) {
     throw new RangeError('Use maskPattern -1 for automatic selection or an integer from 0 to 7.')
   }
-  if (data.length > 7089) throw new QrcodeEncodeError()
+  if (data.length > 7089) throw new QRcodeEncodeError()
 
   let matrix: QrCodeGenerateResult
   try {
@@ -57,7 +57,7 @@ export function encode(
   } catch (cause) {
     // uqr also throws RangeError for invalid bytes, without a separate error code.
     if (cause instanceof RangeError && cause.message === 'Data too long') {
-      throw new QrcodeEncodeError({ cause })
+      throw new QRcodeEncodeError({ cause })
     }
     throw cause
   }

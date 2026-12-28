@@ -2,7 +2,7 @@
 import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from 'vue'
 
-import { QrcodeReaderError } from '../../errors'
+import { QRcodeReaderError } from '../../errors'
 import { createDetector, type Detector } from '../detector'
 import { toReaderError } from './_errors'
 import { useReaderFormats } from './_formats'
@@ -11,7 +11,7 @@ export function useImageReader(
   props: { formats?: readonly BarcodeFormat[] },
   emit: {
     (event: 'detect', codes: DetectedBarcode[]): void
-    (event: 'error', error: QrcodeReaderError): void
+    (event: 'error', error: QRcodeReaderError): void
   },
 ) {
   const formats = useReaderFormats(props)
@@ -73,7 +73,7 @@ async function readURL(source: string, { signal }: { signal: AbortSignal }): Pro
     const sameOrigin =
       ['http:', 'https:', 'blob:'].includes(url.protocol) && url.origin === location.origin
     if (!localImage && !sameOrigin) {
-      throw new QrcodeReaderError('IMAGE_LOAD_FAILED')
+      throw new QRcodeReaderError('IMAGE_LOAD_FAILED')
     }
 
     const response = await fetch(url, { mode: 'same-origin', signal })

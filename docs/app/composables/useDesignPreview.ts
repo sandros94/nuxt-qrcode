@@ -1,9 +1,9 @@
 import { encode, renderSVG, toDataURL } from 'nuxt-qrcode/core'
-import type { QrcodeSettings } from 'nuxt-qrcode/core'
+import type { QRcodeSettings } from 'nuxt-qrcode/core'
 
 import { designQuery } from '#shared/design'
 
-export function useDesignPreview(value: Ref<string>, settings: Ref<QrcodeSettings>) {
+export function useDesignPreview(value: Ref<string>, settings: Ref<QRcodeSettings>) {
   const matrix = computed(() => {
     if (!value.value) return undefined
     const { border, ecc, minVersion, maxVersion, maskPattern, boostEcc } = settings.value

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ref, shallowReactive } from 'vue'
 
-import { useQrcode, type UseQrcodeOptions } from '../../../src/runtime/app/composables/use-qrcode'
+import { useQRcode, type UseQRcodeOptions } from '../../../src/runtime/app/composables/use-qrcode'
 import { renderSVG, type SVGVariant } from '../../../src/runtime/core'
 
-describe('useQrcode', () => {
+describe('useQRcode', () => {
   const payload = 'https://github.com/sandros94/nuxt-qrcode'
 
   it.each([
@@ -18,8 +18,8 @@ describe('useQrcode', () => {
       { variant: { pixel: 'dots', marker: 'rounded', inner: 'circle' } },
     ],
     ['different borders', { border: 9 }],
-  ] satisfies [string, UseQrcodeOptions][])('%s', (_, options) => {
-    expect(useQrcode(payload, options).value).toMatchSnapshot()
+  ] satisfies [string, UseQRcodeOptions][])('%s', (_, options) => {
+    expect(useQRcode(payload, options).value).toMatchSnapshot()
   })
 
   it('reuses the matrix when only the appearance changes', () => {
@@ -27,7 +27,7 @@ describe('useQrcode', () => {
     const variant = ref<SVGVariant>('rounded')
     const onEncoded = vi.fn<() => void>()
 
-    const svg = useQrcode(() => text.value, { variant, onEncoded })
+    const svg = useQRcode(() => text.value, { variant, onEncoded })
 
     expect(svg.value).toBe(renderSVG('ticket', { variant: 'rounded' }))
 
@@ -46,8 +46,8 @@ describe('useQrcode', () => {
     const border = ref(4)
     const options = shallowReactive({ border })
 
-    const live = useQrcode(payload, options)
-    const frozen = useQrcode(payload, Object.freeze({ border }))
+    const live = useQRcode(payload, options)
+    const frozen = useQRcode(payload, Object.freeze({ border }))
 
     expect(live.value).toBe(renderSVG(payload, { border: 4 }))
 

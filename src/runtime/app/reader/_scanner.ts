@@ -1,7 +1,7 @@
 // Frame scheduling, duplicate suppression and tracking ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
 import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
 
-import type { QrcodeReaderError } from '../../errors'
+import type { QRcodeReaderError } from '../../errors'
 import { createDetector } from '../detector'
 import { toReaderError } from './_errors'
 
@@ -12,7 +12,7 @@ interface ScanOptions {
   canvas: HTMLCanvasElement
   track?: Track
   onDetect: (codes: DetectedBarcode[]) => void
-  onError: (error: QrcodeReaderError) => void
+  onError: (error: QRcodeReaderError) => void
 }
 
 export function scan(video: HTMLVideoElement, options: ScanOptions): () => void {
