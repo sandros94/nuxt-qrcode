@@ -150,6 +150,24 @@ test.describe('QR code documentation', () => {
     await expect(image).toHaveAttribute('src', src!)
   })
 
+  test('warns about history and session storage and clears the current fragment on reset', async ({
+    page,
+  }) => {
+    await page.goto('/recipes/client#value=example-58102')
+    const field = page.getByLabel('QR code content')
+    await expect(field).toHaveValue('example-58102')
+    await expect(field).toHaveAccessibleDescription(/browser history and session storage/)
+
+    const hash = await page
+      .getByRole('button', { name: 'Reset', exact: true })
+      .evaluate((button) => {
+        if (!(button instanceof HTMLButtonElement)) throw new Error('Expected the reset button.')
+        button.click()
+        return location.hash
+      })
+    expect(hash).toBe('')
+  })
+
   test('keeps edits across section jumps and restores inherited marker styles', async ({
     page,
   }) => {

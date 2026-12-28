@@ -81,7 +81,7 @@ export function designQuery(settings: QRcodeSettings): Record<string, string> {
 
   return Object.fromEntries(
     Object.entries(fields)
-      .filter(([, value]) => value !== undefined)
+      .filter(([key, value]) => Object.hasOwn(design.entries, key) && value !== undefined)
       .map(([key, value]) => [key, String(value)]),
   )
 }

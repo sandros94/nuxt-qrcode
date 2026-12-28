@@ -86,11 +86,16 @@ function copyLink(kind: 'design' | 'image') {
         <UTextarea
           v-model="value"
           id="qr-content"
+          aria-describedby="qr-content-privacy"
           placeholder="Enter text or a URL"
           :rows="2"
           :spellcheck="false"
           class="w-full"
         />
+        <p id="qr-content-privacy" class="text-xs text-muted">
+          Edits appear in the URL and may stay in browser history and session storage. Use sample
+          text, not secrets.
+        </p>
         <p v-if="linkError" role="alert" class="text-sm text-error">{{ linkError }}</p>
       </div>
 

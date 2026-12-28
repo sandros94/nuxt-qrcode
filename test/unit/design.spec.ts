@@ -38,6 +38,12 @@ describe('shareable designs', () => {
     expect(() => publicImageURL('a'.repeat(9000), {})).toThrow(RangeError)
   })
 
+  it('only serializes supported settings when a caller passes a full rendering preset', () => {
+    const preset = { border: 5, template: { foreground: '#112233' } }
+    expect(designQuery(preset)).toEqual({ border: '5' })
+    expect(publicImageURL('Hi', preset)).toBe('/api/v1/qr.svg?border=5&value=Hi')
+  })
+
   it.each([
     { template: 'bad' },
     { value: 'private' },

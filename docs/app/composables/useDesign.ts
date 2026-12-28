@@ -75,7 +75,7 @@ export function useDesign(variant?: SVGVariant) {
         window.clearTimeout(timer)
         const href = window.location.href
 
-        timer = window.setTimeout(() => {
+        function replaceDesign() {
           if (window.location.pathname !== pathname || window.location.href !== href) return
           if (!links.value) {
             linkError.value =
@@ -88,7 +88,11 @@ export function useDesign(variant?: SVGVariant) {
           // Replace the history entry without running navigation or scrolling to a fragment.
           router.options.history.replace(`${path}${links.value.search}${hash}`)
           linkError.value = ''
-        }, 150)
+        }
+
+        // Reset must clear the current fragment even if the user immediately leaves.
+        if (value.value === DEFAULT_PAYLOAD) replaceDesign()
+        else timer = window.setTimeout(replaceDesign, 150)
       },
       { deep: true, flush: 'sync' },
     )
