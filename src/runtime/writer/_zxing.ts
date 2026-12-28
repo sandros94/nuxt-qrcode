@@ -1,4 +1,4 @@
-import { prepareZXingModule, writeBarcode } from 'zxing-wasm/writer'
+import { prepareZXingModule, purgeZXingModule, writeBarcode } from 'zxing-wasm/writer'
 
 import { loadAsset } from '#nuxt-qrcode-writer'
 
@@ -14,5 +14,12 @@ export async function loadWriter(): Promise<typeof writeBarcode> {
 }
 
 async function prepare(): Promise<void> {
-  await prepareZXingModule({ overrides: await loadAsset(), fireImmediately: true })
+  const overrides = await loadAsset()
+  try {
+    await prepareZXingModule({ overrides, fireImmediately: true })
+  } catch (cause) {
+    // Clear ZXing's cached rejection as well as our own before the next write.
+    purgeZXingModule()
+    throw cause
+  }
 }

@@ -8,11 +8,12 @@ import { BarcodeWriterError, writeBarcode } from '../../src/runtime/writer'
 const fallback = vi.hoisted(() => ({
   prepare: vi.fn<() => Promise<void>>(),
   detect: vi.fn<() => Promise<never[]>>(),
+  purge: vi.fn<() => void>(),
 }))
 
 vi.mock('barcode-detector/pure', () => ({
   prepareZXingModule: fallback.prepare,
-  purgeZXingModule: () => {},
+  purgeZXingModule: fallback.purge,
   BarcodeDetector: class {
     detect = fallback.detect
   },
@@ -21,9 +22,11 @@ vi.mock('barcode-detector/pure', () => ({
 const writer = vi.hoisted(() => ({
   prepare: vi.fn<() => Promise<void>>(),
   write: vi.fn<() => Promise<{ svg: string; error: string }>>(),
+  purge: vi.fn<() => void>(),
 }))
 vi.mock('zxing-wasm/writer', () => ({
   prepareZXingModule: writer.prepare,
+  purgeZXingModule: writer.purge,
   writeBarcode: writer.write,
 }))
 
@@ -80,6 +83,7 @@ describe('createDetector', () => {
       cause: load,
     })
 
+    expect(fallback.purge).toHaveBeenCalledOnce()
     const image = new Blob()
     const failure = new Error('Bad frame')
     const detector = await createDetector()
@@ -111,5 +115,7 @@ describe('writeBarcode', () => {
     })
     await expect(writeBarcode('0306406152', options)).rejects.toBeInstanceOf(BarcodeWriterError)
     await expect(writeBarcode('123', options)).rejects.toBeInstanceOf(RangeError)
+    expect(writer.purge).toHaveBeenCalledOnce()
+    expect(writer.prepare).toHaveBeenCalledTimes(2)
   })
 })
