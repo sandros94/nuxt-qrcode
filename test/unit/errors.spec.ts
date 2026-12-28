@@ -56,6 +56,15 @@ describe('encode', () => {
     expect(() => encode([256])).toThrow(expect.objectContaining({ name: 'RangeError' }))
   })
 
+  it('rejects invalid bytes instead of truncating them or filling holes with zeros', () => {
+    expect(encode([0, 255]).version).toBe(1)
+    const sparse: number[] = []
+    sparse.length = 1
+    for (const data of [[65.9], [NaN], [Infinity], [2 ** 32], sparse]) {
+      expect(() => encode(data)).toThrow(RangeError)
+    }
+  })
+
   it('passes through exceptions from caller callbacks unchanged', () => {
     const cause = new RangeError('Data too long')
     const onEncoded = () => {

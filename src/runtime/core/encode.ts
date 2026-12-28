@@ -51,6 +51,14 @@ export function encode(
   }
   if (data.length > 7089) throw new QRcodeEncodeError()
 
+  if (typeof data !== 'string') {
+    for (const byte of data) {
+      if (!Number.isInteger(byte) || byte < 0 || byte > 255) {
+        throw new RangeError('Use integer bytes from 0 to 255.')
+      }
+    }
+  }
+
   let matrix: QrCodeGenerateResult
   try {
     matrix = encodeMatrix(data, { border, minVersion, maxVersion, maskPattern, ecc, boostEcc })
