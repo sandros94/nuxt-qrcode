@@ -36,7 +36,9 @@ describe('barcode reader defaults', () => {
   })
 
   it('can use native EAN-13 for the barcode preset without widening explicit requests', async () => {
-    const supported = BARCODE_READER_FORMATS.filter((format) => format !== 'isbn')
+    const supported = BARCODE_READER_FORMATS.filter(
+      (format) => format !== 'isbn' && format !== 'ismn',
+    )
     const requests: string[][] = []
     class Native {
       static getSupportedFormats() {
@@ -51,6 +53,40 @@ describe('barcode reader defaults', () => {
       await createDetector(BARCODE_READER_FORMATS)
       await createDetector(['code_128'])
       expect(requests).toEqual([supported, ['code_128']])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('matches publication identifiers without relabeling or dropping other selections', async () => {
+    const book = { format: 'ean_13', rawValue: '9789295055124' }
+    const score = { format: 'ean_13', rawValue: '9790260000438' }
+    const product = { format: 'ean_13', rawValue: '4006381333931' }
+    const upc = { format: 'ean_13', rawValue: '0036000291452' }
+    const invalid = { format: 'ean_13', rawValue: '9789295055125' }
+    const calls: string[][] = []
+    vi.stubGlobal(
+      'BarcodeDetector',
+      class {
+        static async getSupportedFormats() {
+          return ['ean_13', 'upc_a']
+        }
+        constructor({ formats }: { formats: string[] }) {
+          calls.push(formats)
+        }
+        async detect() {
+          return [book, score, product, upc, invalid]
+        }
+      },
+    )
+    try {
+      const image = new Blob()
+      expect(await (await createDetector(['isbn'])).detect(image)).toEqual([book])
+      expect(await (await createDetector(['ismn'])).detect(image)).toEqual([score])
+      expect(await (await createDetector(['isbn', 'ismn'])).detect(image)).toEqual([book, score])
+      expect(await (await createDetector(['isbn', 'upc_a'])).detect(image)).toEqual([book, upc])
+      expect(await (await createDetector(['ismn', 'ean_13'])).detect(image)).toContain(product)
+      expect(calls).toEqual([['ean_13'], ['ean_13'], ['ean_13'], ['ean_13', 'upc_a'], ['ean_13']])
     } finally {
       vi.unstubAllGlobals()
     }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
-import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
+import type { DetectedBarcode } from 'barcode-detector/pure'
 import {
   onActivated,
   onDeactivated,
@@ -12,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import type { BarcodeFormat } from '../../_internal/publication'
 import { QRcodeReaderError } from '../../errors'
 import { type CameraCapabilities, startCamera } from '../reader/_camera'
 import { toReaderError } from '../reader/_errors'

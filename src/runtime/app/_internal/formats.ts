@@ -1,4 +1,4 @@
-import type { BarcodeFormat } from 'barcode-detector/pure'
+import type { BarcodeFormat } from '../../_internal/publication'
 
 export const DEFAULT_READER_FORMATS = ['qr_code'] as const satisfies readonly BarcodeFormat[]
 
@@ -9,6 +9,7 @@ export function scanFormats(formats: readonly BarcodeFormat[]): BarcodeFormat[] 
 
 export const BARCODE_READER_FORMATS = [
   'isbn',
+  'ismn',
   'ean_13',
   'ean_8',
   'upc_a',

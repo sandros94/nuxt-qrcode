@@ -1,6 +1,6 @@
-import type { BarcodeFormat } from 'barcode-detector/pure'
 import { hasInjectionContext, inject, type InjectionKey } from 'vue'
 
+import type { BarcodeFormat } from '../_internal/publication'
 import type { QRcodeOptions } from '../core/svg/render'
 
 export interface QRcodeDefaults {

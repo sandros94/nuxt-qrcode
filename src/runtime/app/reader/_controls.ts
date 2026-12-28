@@ -1,4 +1,4 @@
-import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
+import type { DetectedBarcode } from 'barcode-detector/pure'
 import {
   computed,
   type ComputedRef,
@@ -13,6 +13,7 @@ import {
   watch,
 } from 'vue'
 
+import type { BarcodeFormat } from '../../_internal/publication'
 import type { Track } from './_scanner'
 
 const BARCODE_FORMATS = [
@@ -39,6 +40,7 @@ const BARCODE_FORMATS = [
   'ean_8',
   'ean_upc',
   'isbn',
+  'ismn',
   'itf',
   'itf_14',
   'maxi_code',

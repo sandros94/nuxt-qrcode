@@ -1,4 +1,5 @@
-export type { BarcodeFormat, DetectedBarcode, Point2D } from 'barcode-detector/pure'
+export type { BarcodeFormat } from './_internal/publication'
+export type { DetectedBarcode, Point2D } from 'barcode-detector/pure'
 export type {
   QRcodeOptions,
   QRcodeSettings,

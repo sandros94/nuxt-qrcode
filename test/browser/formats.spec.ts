@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { toDataURL } from 'nuxt-qrcode/core'
 import { writeBarcode } from 'nuxt-qrcode/writer'
 
-test('reads all six writer formats locally without loading the writer in the browser', async ({
+test('reads all writer formats locally without loading the writer in the browser', async ({
   page,
 }) => {
   const assets: string[] = []
@@ -16,6 +16,7 @@ test('reads all six writer formats locally without loading the writer in the bro
   const files = page.getByLabel('Read a barcode')
   for (const [format, value, decoded] of [
     ['isbn', '0306406152', '9780306406157'],
+    ['ismn', 'M260000438', '9790260000438'],
     ['ean_13', '4006381333931', '4006381333931'],
     ['ean_8', '96385074', '96385074'],
     ['upc_a', '036000291452', '0036000291452'],

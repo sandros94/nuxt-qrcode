@@ -1,5 +1,10 @@
-import type { BarcodeDetector, BarcodeFormat } from 'barcode-detector/pure'
+import type {
+  BarcodeDetector,
+  BarcodeFormat as DecoderFormat,
+  DetectedBarcode,
+} from 'barcode-detector/pure'
 
+import { type BarcodeFormat, publicationType } from '../../_internal/publication'
 import { scanFormats } from '../_internal/formats'
 import { toReaderError } from './_errors'
 
@@ -11,9 +16,39 @@ export async function createReader(
   requested: readonly BarcodeFormat[],
   signal?: AbortSignal,
 ): Promise<Detector> {
-  const formats = scanFormats(requested)
-  if (!formats.length || signal?.aborted) return inactive
+  const selected = scanFormats(requested)
+  if (!selected.length || signal?.aborted) return inactive
 
+  const publications = selected.includes('isbn') || selected.includes('ismn')
+  const allEAN = selected.some((format) =>
+    ['ean_13', 'ean_upc', 'retail_codes', 'linear_codes', 'any'].includes(format),
+  )
+  const formats = new Set<DecoderFormat>()
+  for (const format of selected) {
+    if (format === 'isbn' || format === 'ismn') {
+      if (!allEAN) formats.add('ean_13')
+    } else formats.add(format)
+  }
+
+  const detector = await openDetector([...formats], signal)
+  if (!publications || allEAN) return detector
+
+  function matches({ format, rawValue }: DetectedBarcode) {
+    if (format !== 'ean_13' && format !== 'isbn') return true
+    // ZXing reports UPC-A as zero-prefixed EAN-13 when both are enabled.
+    if (selected.includes('upc_a') && /^0\d{12}$/.test(rawValue)) return true
+    const family = publicationType(rawValue)
+    return family !== undefined && selected.includes(family)
+  }
+
+  return {
+    async detect(input) {
+      return (await detector.detect(input)).filter(matches)
+    },
+  }
+}
+
+async function openDetector(formats: DecoderFormat[], signal?: AbortSignal): Promise<Detector> {
   const { BarcodeDetector: Native } = globalThis as typeof globalThis & {
     BarcodeDetector?: typeof BarcodeDetector
   }
@@ -23,16 +58,9 @@ export async function createReader(
   try {
     const supported = await Native.getSupportedFormats()
     if (signal?.aborted) return inactive
-
-    // Native detectors can report ISBNs as EAN-13. Never widen an ISBN-only request.
-    const nativeFormats =
-      formats.includes('ean_13') && !supported.includes('isbn')
-        ? formats.filter((format) => format !== 'isbn')
-        : formats
-
-    if (!nativeFormats.every((format) => supported.includes(format)))
+    if (!formats.every((format) => supported.includes(format)))
       return createFallback(formats, signal)
-    detector = new Native({ formats: nativeFormats })
+    detector = new Native({ formats })
   } catch {
     return createFallback(formats, signal)
   }
@@ -58,7 +86,7 @@ export async function createReader(
 }
 
 async function createFallback(
-  formats: readonly BarcodeFormat[],
+  formats: readonly DecoderFormat[],
   signal?: AbortSignal,
 ): Promise<Detector> {
   if (signal?.aborted) return inactive

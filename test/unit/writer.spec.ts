@@ -24,6 +24,19 @@ describe('barcode writer', () => {
     )
   })
 
+  it.each([
+    ['isbn', '9790123450', '9789790123458'],
+    ['isbn', '080442957X', '9780804429573'],
+    ['ismn', 'M345246805', '9790345246805'],
+  ] as const)(
+    'converts legacy %s %s to the corresponding EAN-13',
+    async (format, value, digits) => {
+      const expected = await writeBarcode(digits, { format: 'ean_13' })
+      expect(await writeBarcode(value, { format })).toBe(expected)
+      expect(await writeBarcode(digits, { format })).toBe(expected)
+    },
+  )
+
   it('escapes label text and can omit the label', async () => {
     const value = 'a<&>b'
     expect(await writeBarcode(value, { format: 'code_128' })).toContain('a&lt;&amp;&gt;b')
@@ -37,6 +50,10 @@ describe('barcode writer', () => {
     ['ean_13', '4006381333932'],
     ['ean_8', '1234567'],
     ['isbn', '0306406153'],
+    ['isbn', '9790345246805'],
+    ['ismn', '9780306406157'],
+    ['ismn', 'M345246806'],
+    ['ismn', '9790345246806'],
     ['isbn', '4006381333931'],
     ['isbn', '0-306-40615-2'],
     ['upc_e', '24252614'],

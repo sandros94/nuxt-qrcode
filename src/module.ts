@@ -11,8 +11,8 @@ import {
   defineNuxtModule,
   hasNuxtModule,
 } from '@nuxt/kit'
-import type { BarcodeFormat } from 'barcode-detector/pure'
 
+import type { BarcodeFormat } from './runtime/_internal/publication'
 import { DEFAULT_READER_FORMATS } from './runtime/app/_internal/formats'
 import { mergeStyle } from './runtime/core/style'
 import type { QRcodeSettings } from './runtime/core/svg/render'

@@ -14,7 +14,8 @@ type StreamProps = InstanceType<typeof QRcodeStream>['$props']
 
 export const code: CodeProps = { value: 'Ticket', template: defineTemplate({ variant: 'circle' }) }
 export const stream: StreamProps = {
-  formats: ['qr_code'],
+  formats: ['qr_code', 'isbn', 'ismn'],
+  scanArea: 'preview',
   onError(error) {
     const failure: QRcodeReaderError = error
     return failure.code satisfies QRcodeReaderErrorCode

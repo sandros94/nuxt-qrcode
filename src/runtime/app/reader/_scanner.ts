@@ -1,7 +1,8 @@
 // Frame scheduling, duplicate suppression and tracking ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
-import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
+import type { DetectedBarcode } from 'barcode-detector/pure'
 import { watch } from 'vue'
 
+import type { BarcodeFormat } from '../../_internal/publication'
 import type { QRcodeReaderError } from '../../errors'
 import { createReader } from './_detector'
 import { toReaderError } from './_errors'

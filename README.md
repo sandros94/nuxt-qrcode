@@ -73,7 +73,7 @@ Only PNG conversion needs Takumi. It runs locally and can block the calling thre
 
 ## Writing barcodes
 
-Use `nuxt-qrcode/writer` for ISBN, EAN-8, EAN-13, UPC-A, UPC-E and Code 128. It loads a separate local WebAssembly asset on the first write. QR generation stays synchronous and needs no WebAssembly.
+Use `nuxt-qrcode/writer` for ISBN, ISMN, EAN-8, EAN-13, UPC-A, UPC-E and Code 128. It loads a separate local WebAssembly asset on the first write. QR generation stays synchronous and needs no WebAssembly.
 
 ```ts
 import { writeBarcode } from 'nuxt-qrcode/writer'
@@ -89,7 +89,7 @@ Pass a string including the check digit. See [barcode formats and options](docs/
 - `QRcodeStream` renders its preview during SSR. It requests camera access after mounting on HTTPS or localhost. Set `paused` to release the camera.
 - `createDetector(formats)` from `nuxt-qrcode/reader` reads images without Vue. It uses the browser's native detector when supported and loads a local WebAssembly fallback as needed.
 
-Use `BarcodeCapture`, `BarcodeDropZone`, `BarcodeStream` or `useBarcodeRead()` to start with the six writer formats instead of QR codes. Without Vue, import `createDetector` and `BARCODE_READER_FORMATS` from `nuxt-qrcode/reader` and call `createDetector(BARCODE_READER_FORMATS)`.
+Use `BarcodeCapture`, `BarcodeDropZone`, `BarcodeStream` or `useBarcodeRead()` to start with the writer formats, including ISBN and ISMN, instead of QR codes. Without Vue, import `createDetector` and `BARCODE_READER_FORMATS` from `nuxt-qrcode/reader` and call `createDetector(BARCODE_READER_FORMATS)`.
 
 Both sets of components emit `detect` and `error`. Treat decoded text as untrusted input.
 
