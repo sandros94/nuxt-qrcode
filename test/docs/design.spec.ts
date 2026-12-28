@@ -73,10 +73,11 @@ test.describe('QR code documentation', () => {
     )
   })
 
-  test('groups sidebar links without changing page URLs', async ({ page }) => {
-    await page.goto('/guide/generation')
+  test('opens each area with its own topics and reference links', async ({ page }) => {
+    await page.goto('/qrcode/styles')
+    const header = page.locator('header').first()
     const sidebar = page.locator('aside').first()
-    const group = sidebar.getByRole('button', { name: 'QR codes' })
+    const group = sidebar.getByRole('button', { name: 'Customization' })
     const templates = sidebar.getByRole('link', { name: 'Templates' })
     await expect(group).toHaveAttribute('aria-expanded', 'true')
     await expect(templates.locator('[data-slot="linkLeadingIcon"]')).toBeVisible()
@@ -84,15 +85,58 @@ test.describe('QR code documentation', () => {
     await expect(templates).toBeHidden()
     await group.click()
     await templates.click()
-    await expect(page).toHaveURL(/\/guide\/templates$/)
+    await expect(page).toHaveURL('/qrcode/templates')
+    await expect(page.getByText('shared/utils/ticket.ts', { exact: true })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Reference', exact: true }).click()
-    await expect(sidebar.getByRole('link', { name: 'Writer' })).toBeVisible()
+    for (const [area, path, reference] of [
+      ['Guide', '/guide', 'Nuxt configuration'],
+      ['QRcode', '/qrcode', 'Core'],
+      ['Barcodes', '/barcodes', 'Writer'],
+      ['Reading', '/reading', 'Detector'],
+    ] as const) {
+      await header.getByRole('link', { name: area, exact: true }).click()
+      await expect(page).toHaveURL(path)
+      const topics = sidebar.locator('nav > ul > li > :is(a, button)')
+      await expect(topics.last()).toHaveText('Reference')
+      if (area === 'QRcode' || area === 'Barcodes') {
+        await expect(topics.first()).toHaveText('Generation')
+        await expect(topics.nth(1)).toHaveText('Customization')
+        await expect(topics.nth(-2)).toHaveText('Reading')
+      }
+      const section = sidebar.getByRole('button', { name: 'Reference', exact: true })
+      if ((await section.getAttribute('aria-expanded')) === 'false') await section.click()
+      await expect(sidebar.getByRole('link', { name: reference, exact: true })).toBeVisible()
+    }
+    await header.getByRole('link', { name: 'Playground', exact: true }).click()
+    await expect(page).toHaveURL('/playground')
+  })
+
+  test('keeps published documentation pages reachable', async ({ request }) => {
+    for (const [source, target] of [
+      ['/generate/qrcode', '/qrcode'],
+      ['/generate/use-qrcode', '/qrcode/vue'],
+      ['/read/qrcode-stream', '/reading#scan-with-a-camera'],
+      ['/read/qrcode-capture', '/reading#choose-a-saved-image'],
+      ['/read/qrcode-drop-zone', '/reading#drop-an-image'],
+    ] as const) {
+      for (const path of [source, `${source}/`]) {
+        const response = await request.get(path, { maxRedirects: 0 })
+        expect(response.status(), path).toBe(301)
+        expect(response.headers().location).toBe(target)
+      }
+    }
+    for (const path of ['/guide/installation', '/guide/configuration']) {
+      expect((await request.get(path)).status(), path).toBe(200)
+    }
+    const index = await (await request.get('/llms.txt')).text()
+    expect(index.match(/^## .+$/gm)).toEqual(['## Guide', '## QRcode', '## Barcodes', '## Reading'])
   })
 
   test('links the migration guide to the reader error codes', async ({ page }) => {
     await page.goto('/guide/migration/from-v0.4')
     const sidebar = page.locator('aside').first()
+    const reference = sidebar.getByRole('button', { name: 'Reference', exact: true })
+    if ((await reference.getAttribute('aria-expanded')) === 'false') await reference.click()
     await expect(sidebar.getByRole('link', { name: 'Errors', exact: true })).toHaveAttribute(
       'href',
       '/guide/errors',
@@ -103,17 +147,14 @@ test.describe('QR code documentation', () => {
     await expect(page.getByRole('cell', { name: 'CAMERA_PLAYBACK_FAILED' })).toBeVisible()
   })
 
-  test('opens the versioned migration guide from its section and sidebar', async ({ page }) => {
-    const path = '/guide/migration/from-v0.4'
-
-    const section = await page.goto('/guide/migration')
-
-    expect(section?.status()).toBe(200)
-    await expect(page).toHaveURL(path)
+  test('opens the versioned migration guide from installation', async ({ page }) => {
+    await page.goto('/guide/installation')
+    await page.getByRole('link', { name: 'migration guide', exact: true }).click()
+    await expect(page).toHaveURL('/guide/migration/from-v0.4')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Migrating from 0.4')
-
-    const sidebar = page.locator('aside').first()
-    await expect(sidebar.getByRole('link', { name: 'From 0.4' })).toHaveAttribute('href', path)
+    await expect(
+      page.locator('aside').first().getByRole('link', { name: 'From 0.4' }),
+    ).toBeVisible()
   })
 
   test('restores a design without sending content, then renders the same SVG on request', async ({
@@ -153,7 +194,7 @@ test.describe('QR code documentation', () => {
   test('warns about history and session storage and clears the current fragment on reset', async ({
     page,
   }) => {
-    await page.goto('/recipes/client#value=example-58102')
+    await page.goto('/qrcode/downloads#value=example-58102')
     const field = page.getByLabel('QR code content')
     await expect(field).toHaveValue('example-58102')
     await expect(field).toHaveAccessibleDescription(/browser history and session storage/)
@@ -171,7 +212,7 @@ test.describe('QR code documentation', () => {
   test('keeps edits across section jumps and restores inherited marker styles', async ({
     page,
   }) => {
-    await page.goto('/guide/generation?marker=rounded&markerRadius=0.8#value=initial')
+    await page.goto('/qrcode?marker=rounded&markerRadius=0.8#value=initial')
     const field = page.getByLabel('QR code content')
     await expect(field).toHaveValue('initial')
     await field.fill('Ticket 720')
@@ -228,7 +269,7 @@ test.describe('QR code documentation', () => {
       const url = new URL(request.url())
       if (url.pathname.includes('zxing_') && url.pathname.endsWith('.wasm')) requests.push(url)
     })
-    await page.goto('/reference/writer')
+    await page.goto('/barcodes')
     const field = page.getByLabel('ISBN', { exact: true })
     await field.fill('123')
     const write = page.getByRole('button', { name: 'Write barcode' })
@@ -245,7 +286,7 @@ test.describe('QR code documentation', () => {
 
   test('can write again after the local writer fails to load', async ({ page }) => {
     await page.route('**/*zxing_writer*.wasm', (route) => route.abort())
-    await page.goto('/reference/writer')
+    await page.goto('/barcodes')
     const write = page.getByRole('button', { name: 'Write barcode' })
     await write.click()
     await expect(page.getByText('Could not load the writer.', { exact: false })).toBeVisible()
@@ -283,7 +324,7 @@ test.describe('QR code documentation', () => {
     const buffer = await page.getByAltText('QR code for the current content').screenshot()
     const requests: string[] = []
     page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`))
-    await page.goto('/guide/reading')
+    await page.goto('/reading')
     await expect(page.getByRole('button', { name: 'Start camera' })).toBeVisible()
     await expect(page.locator('video')).toHaveCount(0)
     const input = page.locator('input[name=image]')

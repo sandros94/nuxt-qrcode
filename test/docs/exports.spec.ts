@@ -81,7 +81,7 @@ test('reads the same ticket from both center image examples', async ({ page }) =
   page.on('console', (message) => {
     if (/hydration|mismatch/i.test(message.text())) errors.push(message.text())
   })
-  const response = await page.goto('/recipes/icons')
+  const response = await page.goto('/qrcode/icons')
   expect(await response!.text()).toContain('iconify--lucide')
   const icon = page.getByRole('img', { name: 'Ticket 720 with a Nuxt Icon' })
   const heart = icon.locator('svg svg.iconify--lucide')
@@ -115,7 +115,7 @@ test('selects ISBN or ISMN from EAN-13 images without admitting other products',
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, 'BarcodeDetector')
   })
-  await page.goto('/reference/writer')
+  await page.goto('/barcodes')
   const write = page.getByRole('button', { name: 'Write barcode' })
   await write.click()
   const book = await page.getByAltText('Barcode for ISBN 0306406152').screenshot()
@@ -175,7 +175,7 @@ test('scans only the centered preview unless the full camera frame is selected',
       (value) => `data:image/svg+xml;base64,${btoa(renderSVG(value, { border: 4 }))}`,
     ),
   )
-  await page.goto('/guide/reading')
+  await page.goto('/reading')
   await page.getByRole('button', { name: 'Scan a QR code or barcode' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Start camera' }).click()
@@ -211,7 +211,7 @@ test('shows only available camera controls and applies edits on one track', asyn
     })
   })
   await page.setViewportSize({ width: 320, height: 640 })
-  await page.goto('/guide/reading')
+  await page.goto('/reading')
   await page.getByRole('button', { name: 'Scan a QR code or barcode' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Start camera' }).click()
@@ -287,7 +287,7 @@ test.describe('scanner camera', () => {
         },
       })
     })
-    await page.goto('/guide/reading')
+    await page.goto('/reading')
     const scan = (format: string, value: string) =>
       page.evaluate(
         (code) => {
@@ -326,7 +326,7 @@ test.describe('scanner camera', () => {
   test('opening the scanner stops the guide camera and closing releases the scanner camera', async ({
     page,
   }) => {
-    await page.goto('/guide/reading')
+    await page.goto('/reading')
     await page.getByRole('button', { name: 'Start camera' }).click()
     await expect(page.locator('video')).toBeVisible()
     const guideTrack = await page.locator('video').evaluateHandle(cameraTrack)

@@ -46,22 +46,22 @@ useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
     </UPageHero>
     <UPageGrid class="pb-20">
       <UPageCard
-        title="Design a code"
-        description="Try colors and shapes, then export a reusable template."
+        title="Generate a QR code"
+        description="Choose a design, add a logo and export an SVG or PNG."
         icon="i-lucide-qr-code"
-        to="/guide/templates"
+        to="/qrcode"
+      />
+      <UPageCard
+        title="Write a barcode"
+        description="Create a label for a book, a piece of sheet music or a product."
+        icon="i-lucide-barcode"
+        to="/barcodes"
       />
       <UPageCard
         title="Scan locally"
         description="Use your camera or choose an image. The reader runs on your device."
         icon="i-lucide-scan-barcode"
-        to="/guide/reading"
-      />
-      <UPageCard
-        title="Render on the server"
-        description="Serve an SVG from a Nuxt route and use it in an image tag."
-        icon="i-lucide-server"
-        to="/recipes/server"
+        to="/reading"
       />
     </UPageGrid>
   </UContainer>

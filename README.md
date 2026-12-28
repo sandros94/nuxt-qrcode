@@ -52,15 +52,15 @@ const matrix = encode('Ticket 720')
 const svg = renderSVG(matrix, { template: ticket })
 ```
 
-QR codes default to error correction level `M` or stronger if the same grid can hold it. To use an [exact level](docs/content/4.reference/2.core.md#encoding-options), pass `{ ecc: 'M', boostEcc: false }`.
+QR codes default to error correction level `M` or stronger if the same grid can hold it. To use an [exact level](docs/content/2.qrcode/10.core.md#encoding-options), pass `{ ecc: 'M', boostEcc: false }`.
 
-For Vue 3.5, add `qrcode()` from `nuxt-qrcode/vite` alongside `@vitejs/plugin-vue`. Import components and composables explicitly from `nuxt-qrcode/vue`. See [Vite setup](docs/content/2.recipes/4.vite.md) and [template options](docs/content/1.guide/6.templates.md).
+For Vue 3.5, add `qrcode()` from `nuxt-qrcode/vite` alongside `@vitejs/plugin-vue`. Import components and composables explicitly from `nuxt-qrcode/vue`. See [Vite setup](docs/content/1.guide/04.vite.md) and [template options](docs/content/2.qrcode/03.templates.md).
 
-Use `inset` or the Vue `#inset` slot to [center a logo or icon](docs/content/2.recipes/5.icons.md).
+Use `inset` or the Vue `#inset` slot to [center a logo or icon](docs/content/2.qrcode/04.icons.md).
 
 ## PNG exports
 
-For [browser downloads](docs/content/2.recipes/1.client.md#download-a-png), Canvas needs no extra dependency. On Node, consider [Sharp or IPX](docs/content/2.recipes/6.png.md). For a portable fallback, install `@takumi-rs/wasm` and use the separate [PNG converter](docs/content/4.reference/6.png.md):
+For [browser downloads](docs/content/2.qrcode/05.downloads.md#download-a-png), Canvas needs no extra dependency. On Node, consider [Sharp or IPX](docs/content/2.qrcode/07.server-png.md). For a portable fallback, install `@takumi-rs/wasm` and use the separate [PNG converter](docs/content/2.qrcode/12.png.md):
 
 ```ts
 import { renderSVG } from 'nuxt-qrcode/core'
@@ -69,7 +69,7 @@ import { toPNG } from 'nuxt-qrcode/png'
 const png = await toPNG(renderSVG('Ticket 720'), { width: 512 })
 ```
 
-Only PNG conversion needs Takumi. It runs locally and can block the calling thread. Check the [Nitro configuration](docs/content/4.reference/6.png.md#nitro-and-nuxt) for your deployment.
+Only PNG conversion needs Takumi. It runs locally and can block the calling thread. Check the [Nitro configuration](docs/content/2.qrcode/12.png.md#nitro-and-nuxt) for your deployment.
 
 ## Writing barcodes
 
@@ -81,7 +81,7 @@ import { writeBarcode } from 'nuxt-qrcode/writer'
 const svg = await writeBarcode('9780306406157', { format: 'isbn' })
 ```
 
-Pass a string including the check digit. See [barcode formats and options](docs/content/4.reference/5.writer.md).
+Pass a string including the check digit. See [barcode formats and options](docs/content/3.barcodes/4.writer.md).
 
 ## Reading codes
 
@@ -95,7 +95,7 @@ Both sets of components emit `detect` and `error`. Treat decoded text as untrust
 
 ## Handling errors
 
-Import `QRcodeEncodeError`, `QRcodeReaderError` and `BarcodeWriterError` from `nuxt-qrcode/errors` to [handle failures by code](docs/content/1.guide/7.errors.md) without adding WebAssembly assets to your build. Each feature also exports its own error class.
+Import `QRcodeEncodeError`, `QRcodeReaderError` and `BarcodeWriterError` from `nuxt-qrcode/errors` to [handle failures by code](docs/content/1.guide/11.errors.md) without adding WebAssembly assets to your build. Each feature also exports its own error class.
 
 ## Development
 
