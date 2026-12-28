@@ -1,0 +1,10 @@
+{
+  "extends": "nitro/tsconfig",
+  "compilerOptions": {
+    "erasableSyntaxOnly": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "types": ["nitro/vite/types"]
+  },
+  "include": ["src", "vite.config.ts"]
+}

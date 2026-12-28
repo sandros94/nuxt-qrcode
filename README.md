@@ -105,7 +105,8 @@ Use Node.js 24.17 or newer and the pnpm version pinned in `package.json`.
 pnpm install
 pnpm dev:prepare
 pnpm dev          # Nuxt playground
-pnpm dev:vite     # Vite playground
+pnpm dev:vite     # Vue and Vite
+pnpm dev:preact   # Preact and Vite with Nitro 3 SSR
 pnpm docs         # Documentation site
 ```
 

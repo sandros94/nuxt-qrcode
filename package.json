@@ -67,6 +67,7 @@
     "prepack": "pnpm build",
     "dev": "nuxt dev playgrounds/basic",
     "dev:vite": "pnpm -F nuxt-qrcode-vite dev",
+    "dev:preact": "pnpm -F nuxt-qrcode-preact dev",
     "dev:build": "nuxt build playgrounds/basic",
     "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && pnpm -F './playgrounds/*' --if-present run dev:prepare && nuxt prepare test/nuxt && nuxt prepare docs && pnpm simple-git-hooks",
     "docs": "nuxt dev docs",

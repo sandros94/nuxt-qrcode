@@ -20,4 +20,5 @@ Reuse each app build and server across its suite. Add Nuxt HTTP tests to `test/e
 
 1. Run `pnpm lint:fix`, `pnpm typecheck` and `pnpm test`. Vitest covers pure generation, Vue behavior and the detached Nuxt server. Review SVG snapshot changes before accepting them.
 2. For runtime changes, run `pnpm prepack`, `pnpm -F nuxt-qrcode-vite typecheck` and `pnpm test:browser` against the built package. Install Chromium once with `pnpm exec playwright install chromium`. The browser tests decode a real image but simulate the camera. Check permissions, switching and torch on physical devices before release.
-3. Run `pnpm dev:prepare` again after building or packing to restore the source links. Run `pnpm test:docs` to build the docs and check the playground, image routes and local reader in Chromium.
+3. Check `pnpm -F nuxt-qrcode-preact build` against the built package for Preact, Vite and Nitro 3 SSR without Nuxt or Vue.
+4. Run `pnpm dev:prepare` again after building or packing to restore the source links. Run `pnpm test:docs` to build the docs and check the playground, image routes and local reader in Chromium.
