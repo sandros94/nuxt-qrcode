@@ -1,0 +1,7 @@
+[build]
+command = """
+pnpm nuxt-module-build build --stub &&
+pnpm nuxt-module-build prepare &&
+NODE_OPTIONS=--max-old-space-size=4096 pnpm docs:build
+"""
+publish = "docs/dist"
