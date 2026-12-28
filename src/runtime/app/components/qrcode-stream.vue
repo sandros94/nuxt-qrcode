@@ -22,6 +22,8 @@ import { scan, type Track } from '../reader/_scanner'
 export interface QRcodeStreamProps {
   /** Camera constraints. Defaults to the rear camera. */
   constraints?: MediaTrackConstraints
+  /** Minimum milliseconds between attempts. Zero scans every available frame. */
+  scanInterval?: number
   /** Scan the centered preview crop (default) or the full camera frame. */
   scanArea?: 'preview' | 'frame'
   formats?: readonly BarcodeFormat[]
@@ -145,6 +147,9 @@ watch(camera, (controller, _, onCleanup) => {
     scan(video.value, {
       get formats() {
         return formats.value
+      },
+      get scanInterval() {
+        return props.scanInterval
       },
       get scanArea() {
         return props.scanArea

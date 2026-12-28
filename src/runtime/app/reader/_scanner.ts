@@ -14,6 +14,7 @@ interface ScanOptions {
   formats: readonly BarcodeFormat[]
   canvas: HTMLCanvasElement
   track?: Track
+  scanInterval?: number
   scanArea?: 'preview' | 'frame'
   onDetect: (codes: DetectedBarcode[]) => void
   onError: (error: QRcodeReaderError) => void
@@ -73,21 +74,46 @@ function frames(
   options: ScanOptions,
   attempt: (time: number) => Promise<boolean>,
 ) {
-  let lastTime = performance.now()
+  const presented = typeof video.requestVideoFrameCallback === 'function'
+  let id: number
   let stopped = false
-  let id = requestAnimationFrame(tick)
+  let previous: number | undefined
+  let count = 0
+  let lastFrame = -Infinity
+  let lastTime = -Infinity
 
-  async function tick(time: number) {
-    if (stopped) return
-    const interval = options.track ? 40 : 500
-    if (video.readyState >= 2 && time - lastTime >= interval && (await attempt(time)))
-      lastTime = time
-    if (!stopped) id = requestAnimationFrame(tick)
+  function schedule() {
+    id = presented ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)
   }
 
+  async function tick(time: number, metadata?: VideoFrameCallbackMetadata) {
+    if (stopped) return
+    if (video.readyState >= 2) {
+      const frame =
+        metadata?.presentedFrames ??
+        (video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime)
+      if (frame !== previous) {
+        previous = frame
+        const index = metadata?.presentedFrames ?? ++count
+        const interval = options.scanInterval
+        const due =
+          interval === undefined
+            ? options.track || index - lastFrame >= 2
+            : time - lastTime >= interval
+        if (due && (await attempt(time))) {
+          lastTime = time
+          lastFrame = index
+        }
+      }
+    }
+    if (!stopped) schedule()
+  }
+
+  schedule()
   return () => {
     stopped = true
-    cancelAnimationFrame(id)
+    if (presented) video.cancelVideoFrameCallback(id)
+    else cancelAnimationFrame(id)
   }
 }
 

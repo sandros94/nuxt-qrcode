@@ -16,6 +16,7 @@ export const code: CodeProps = { value: 'Ticket', template: defineTemplate({ var
 export const stream: StreamProps = {
   formats: ['qr_code', 'isbn', 'ismn'],
   scanArea: 'preview',
+  scanInterval: 100,
   onError(error) {
     const failure: QRcodeReaderError = error
     return failure.code satisfies QRcodeReaderErrorCode

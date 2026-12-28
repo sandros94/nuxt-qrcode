@@ -115,7 +115,12 @@ test.describe('scanner camera', () => {
       Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
         value: () => {
           const stream = canvas.captureStream(10)
-          canvas.getContext('2d')!.fillRect(0, 0, canvas.width, canvas.height)
+          const draw = () => canvas.getContext('2d')!.fillRect(0, 0, canvas.width, canvas.height)
+          const timer = setInterval(() => {
+            if (stream.active) draw()
+            else clearInterval(timer)
+          }, 100)
+          draw()
           return Promise.resolve(stream)
         },
       })
@@ -136,7 +141,21 @@ test.describe('scanner camera', () => {
 
           async detect() {
             const { format, value } = document.body.dataset
-            return value ? [{ format, rawValue: value }] : []
+            return value
+              ? [
+                  {
+                    format,
+                    rawValue: value,
+                    boundingBox: new DOMRect(30, 30, 30, 30),
+                    cornerPoints: [
+                      { x: 30, y: 30 },
+                      { x: 60, y: 30 },
+                      { x: 60, y: 60 },
+                      { x: 30, y: 60 },
+                    ],
+                  },
+                ]
+              : []
           }
         },
       })
