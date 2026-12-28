@@ -15,7 +15,7 @@ export function useReaderFormats(props: {
     if (
       previous &&
       previous.length === formats.length &&
-      formats.every((format, index) => previous[index] === format)
+      formats.every((format) => previous.includes(format))
     ) {
       return previous
     }

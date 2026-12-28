@@ -183,6 +183,16 @@ describe('QRcodeStream', () => {
     wrapper.unmount()
   })
 
+  it('keeps scanning when formats are reordered or repeated', async () => {
+    vi.spyOn(camera, 'startCamera').mockResolvedValue({})
+    const scan = vi.spyOn(scanner, 'scan').mockReturnValue(() => {})
+    const wrapper = mount(QRcodeStream, { props: { formats: ['qr_code', 'ean_13'] } })
+    await flushPromises()
+    await wrapper.setProps({ formats: ['ean_13', 'qr_code', 'qr_code'] })
+    expect(scan).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
   it('stops scanning when the selection is cleared and resumes on the same camera', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
     const start = vi.spyOn(camera, 'startCamera').mockResolvedValue({})

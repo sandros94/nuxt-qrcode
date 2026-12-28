@@ -4,5 +4,5 @@ export const DEFAULT_READER_FORMATS = ['qr_code'] as const satisfies readonly Ba
 
 // A detector can report 'unknown', but it isn't a format to search for.
 export function scanFormats(formats: readonly BarcodeFormat[]): BarcodeFormat[] {
-  return formats.filter((format) => format !== 'unknown')
+  return [...new Set(formats.filter((format) => format !== 'unknown'))]
 }
