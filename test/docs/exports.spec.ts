@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 
 import { expect, test } from '@playwright/test'
+import { renderSVG } from 'uqr'
 
 test('suggests a larger PNG without blocking small downloads', async ({ page }) => {
   await page.goto('/playground?minVersion=3#value=Ticket%20720')
@@ -107,6 +108,132 @@ function cameraTrack(element: Element) {
   }
   return element.srcObject.getVideoTracks()[0]!
 }
+
+test('selects ISBN or ISMN from EAN-13 images without admitting other products', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'BarcodeDetector')
+  })
+  await page.goto('/reference/writer')
+  const write = page.getByRole('button', { name: 'Write barcode' })
+  await write.click()
+  const book = await page.getByAltText('Barcode for ISBN 0306406152').screenshot()
+  await page.getByRole('combobox', { name: 'Example' }).selectOption('ismn')
+  await write.click()
+  const score = await page.getByAltText('Barcode for ISMN M260000438').screenshot()
+  await page.getByRole('button', { name: 'Scan a QR code or barcode' }).click()
+  const dialog = page.getByRole('dialog')
+  const input = dialog.getByLabel('Choose an image')
+  const formats = dialog.getByRole('combobox', { name: 'Scan for' })
+  for (const [selection, buffer, digits] of [
+    ['isbn', score, ''],
+    ['isbn', book, '9780306406157'],
+    ['ismn', book, ''],
+    ['ismn', score, '9790260000438'],
+  ] as const) {
+    await formats.selectOption(selection)
+    await input.setInputFiles({ name: 'code.png', mimeType: 'image/png', buffer })
+    if (digits) {
+      await expect(dialog.locator('output')).toHaveText(digits)
+      await expect(dialog.getByRole('listitem')).toContainText('EAN-13')
+      await dialog.getByRole('button', { name: 'Clear all' }).click()
+    } else await expect(dialog.getByText(/No code found/)).toBeVisible()
+  }
+})
+
+test('scans only the centered preview unless the full camera frame is selected', async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (sources) => {
+      Reflect.deleteProperty(window, 'BarcodeDetector')
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: async () => {
+          const canvas = document.createElement('canvas')
+          canvas.width = 720
+          canvas.height = 1280
+          const ctx = canvas.getContext('2d')!
+          ctx.fillStyle = 'white'
+          ctx.fillRect(0, 0, 720, 1280)
+          for (const [index, src] of sources.entries()) {
+            const img = new Image()
+            img.src = src
+            await img.decode()
+            ctx.drawImage(img, 220, index ? 500 : 50, 280, 280)
+          }
+          const stream = canvas.captureStream(10)
+          const timer = setInterval(() => {
+            if (stream.active) ctx.fillRect(0, 0, 1, 1)
+            else clearInterval(timer)
+          }, 100)
+          return stream
+        },
+      })
+    },
+    ['outside', 'inside'].map(
+      (value) => `data:image/svg+xml;base64,${btoa(renderSVG(value, { border: 4 }))}`,
+    ),
+  )
+  await page.goto('/guide/reading')
+  await page.getByRole('button', { name: 'Scan a QR code or barcode' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Start camera' }).click()
+  await expect(dialog.locator('output')).toHaveText(['inside'])
+  await dialog.getByText('Scanner settings', { exact: true }).click()
+  await dialog.getByLabel('Scan area').selectOption('frame')
+  await expect(dialog.getByText('outside', { exact: true })).toBeVisible()
+})
+
+test('shows only available camera controls and applies edits on one track', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      value: async () => {
+        const canvas = document.createElement('canvas')
+        const stream = canvas.captureStream(10)
+        canvas.getContext('2d')!.fillRect(0, 0, canvas.width, canvas.height)
+        const settings = { focusMode: 'continuous', focusDistance: 20, torch: false, frameRate: 10 }
+        Object.assign(stream.getVideoTracks()[0]!, {
+          getCapabilities: () => ({
+            torch: true,
+            focusMode: ['manual', 'continuous'],
+            focusDistance: { min: 10, max: 100, step: 5 },
+            frameRate: { min: 5, max: 30 },
+          }),
+          getSettings: () => ({ ...settings }),
+          async applyConstraints({ advanced = [], ...base }: { advanced?: object[] }) {
+            Object.assign(settings, base, ...advanced)
+            document.body.dataset.settings = JSON.stringify(settings)
+          },
+        })
+        return stream
+      },
+    })
+  })
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/guide/reading')
+  await page.getByRole('button', { name: 'Scan a QR code or barcode' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Start camera' }).click()
+  await dialog.getByText('Scanner settings', { exact: true }).click()
+  const torch = dialog.getByRole('checkbox', { name: /Flashlight/ })
+  await expect(torch).toBeVisible()
+  const track = await dialog.locator('video').evaluateHandle(cameraTrack)
+  await expect(dialog.getByLabel('Zoom')).toHaveCount(0)
+  const focus = dialog.getByLabel('Focus distance')
+  await expect(focus).toHaveCount(0)
+  await dialog.getByRole('combobox', { name: 'Focus mode' }).selectOption('manual')
+  await expect(focus).toHaveAttribute('step', '5')
+  await focus.fill('35')
+  await focus.blur()
+  await torch.check()
+  await expect(dialog.getByText(/reported on/)).toBeVisible()
+  await torch.uncheck()
+  await expect(dialog.getByText(/reported off/)).toBeVisible()
+  expect(await track.evaluate((t) => t.readyState)).toBe('live')
+  await expect(page.locator('body')).toHaveAttribute('data-settings', /"focusDistance":35/)
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+})
 
 test.describe('scanner camera', () => {
   test.beforeEach(async ({ page }) => {
