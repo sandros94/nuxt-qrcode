@@ -3,7 +3,20 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 import { build } from 'vite'
 
-test('bundles the error constructors without reader or writer assets', async () => {
+test('bundles the QR core without WASM assets', async () => {
+  await expectStandaloneEntry('nuxt-qrcode/core', ['encode', 'renderSVG', 'toDataURL'])
+})
+
+test('bundles the error constructors without reader, writer or PNG assets', async () => {
+  await expectStandaloneEntry('nuxt-qrcode/errors', [
+    'QRcodeEncodeError',
+    'QRcodePngError',
+    'QRcodeReaderError',
+    'BarcodeWriterError',
+  ])
+})
+
+async function expectStandaloneEntry(entry: string, names: string[]) {
   const result = await build({
     configFile: false,
     publicDir: false,
@@ -11,7 +24,7 @@ test('bundles the error constructors without reader or writer assets', async () 
     build: {
       write: false,
       rolldownOptions: {
-        input: fileURLToPath(import.meta.resolve('nuxt-qrcode/errors')),
+        input: fileURLToPath(import.meta.resolve(entry)),
         preserveEntrySignatures: 'strict',
       },
     },
@@ -19,11 +32,5 @@ test('bundles the error constructors without reader or writer assets', async () 
 
   if (!('output' in result)) throw new Error('Expected a single Vite build result.')
   expect(result.output.map((file) => file.fileName)).toEqual([expect.stringMatching(/\.js$/)])
-  expect(result.output[0]).toMatchObject({
-    exports: expect.arrayContaining([
-      'QRcodeEncodeError',
-      'QRcodeReaderError',
-      'BarcodeWriterError',
-    ]),
-  })
-})
+  expect(result.output[0]).toMatchObject({ exports: expect.arrayContaining(names) })
+}

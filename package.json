@@ -17,6 +17,12 @@
   "main": "./dist/module.mjs",
   "types": "./dist/types.d.mts",
   "imports": {
+    "#nuxt-qrcode-png-wasm": {
+      "unwasm": "./dist/runtime/png/_unwasm.js",
+      "workerd": "./dist/runtime/png/_auto.js",
+      "browser": "@takumi-rs/wasm/wasm-url",
+      "default": "./dist/runtime/png/_auto.js"
+    },
     "#nuxt-qrcode-writer": {
       "node": "./dist/runtime/writer/_node.js",
       "default": "./dist/runtime/writer/_browser.js"
@@ -30,6 +36,10 @@
     "./core": {
       "types": "./dist/runtime/core.d.ts",
       "import": "./dist/runtime/core.js"
+    },
+    "./png": {
+      "types": "./dist/runtime/png.d.ts",
+      "import": "./dist/runtime/png.js"
     },
     "./errors": {
       "types": "./dist/runtime/errors.d.ts",
@@ -86,6 +96,7 @@
     "@nuxt/schema": "4.7.1",
     "@nuxt/test-utils": "4.5.0",
     "@playwright/test": "1.65.2",
+    "@takumi-rs/wasm": "2.23.2",
     "@types/node": "^26.0.0",
     "@vue/test-utils": "2.6.0",
     "happy-dom": "21.0.4",
@@ -101,10 +112,14 @@
     "vue-tsc": "3.4.1"
   },
   "peerDependencies": {
+    "@takumi-rs/wasm": "^2.23.2",
     "vite": ">=7",
     "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
+    "@takumi-rs/wasm": {
+      "optional": true
+    },
     "vite": {
       "optional": true
     },

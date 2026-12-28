@@ -4,6 +4,7 @@ import { createDetector, QRcodeReaderError } from '../../src/runtime/app/detecto
 import { createReader } from '../../src/runtime/app/reader/_detector'
 import { encode, QRcodeEncodeError, renderSVG } from '../../src/runtime/core'
 import * as errors from '../../src/runtime/errors'
+import { QRcodePngError, toPNG } from '../../src/runtime/png'
 import { BarcodeWriterError, writeBarcode } from '../../src/runtime/writer'
 
 const fallback = vi.hoisted(() => ({
@@ -31,8 +32,23 @@ vi.mock('zxing-wasm/writer', () => ({
   writeBarcode: writer.write,
 }))
 
+const png = vi.hoisted(() => ({
+  init: vi.fn<() => Promise<void>>(),
+  render: vi.fn<() => Promise<Uint8Array>>(),
+  free: vi.fn<() => void>(),
+}))
+vi.mock('#nuxt-qrcode-png-wasm', () => ({ default: 'local.wasm' }))
+vi.mock('@takumi-rs/wasm', () => ({
+  default: png.init,
+  Renderer: class {
+    render = png.render
+    free = png.free
+  },
+}))
+
 it('shares the same error constructors across public entries', () => {
   expect(QRcodeEncodeError).toBe(errors.QRcodeEncodeError)
+  expect(QRcodePngError).toBe(errors.QRcodePngError)
   expect(QRcodeReaderError).toBe(errors.QRcodeReaderError)
   expect(BarcodeWriterError).toBe(errors.BarcodeWriterError)
 })
@@ -80,6 +96,20 @@ describe('encode', () => {
     }
     expect(thrown).toBe(cause)
   })
+})
+
+it('distinguishes PNG startup and rendering failures and frees each renderer', async () => {
+  const svg = renderSVG('Ticket 720')
+  const load = new Error('Missing binary')
+  const failure = new Error('Conversion failed')
+  png.init.mockRejectedValueOnce(load)
+  png.render.mockRejectedValueOnce(failure).mockResolvedValueOnce(new Uint8Array([1]))
+
+  await expect(toPNG(svg)).rejects.toMatchObject({ code: 'PNG_LOAD_FAILED', cause: load })
+  await expect(toPNG(svg)).rejects.toMatchObject({ code: 'PNG_RENDER_FAILED', cause: failure })
+  expect(png.free).toHaveBeenCalledTimes(1)
+  await expect(toPNG(svg)).resolves.toEqual(new Uint8Array([1]))
+  expect(png.free).toHaveBeenCalledTimes(2)
 })
 
 describe('createDetector', () => {

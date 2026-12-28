@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { $fetch, setup } from '@nuxt/test-utils/e2e'
+import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { renderSVG, SVG_VARIANTS, toDataURL } from '../../src/runtime/core'
@@ -17,6 +17,17 @@ describe('playground e2e', async () => {
     rootDir: fileURLToPath(new URL('../../playgrounds/basic', import.meta.url)),
     dev: false,
     nuxtConfig: { nitro: { output: { dir } } },
+  })
+
+  it('serves a PNG with the deployed converter', async () => {
+    const response = await fetch('/api/ticket.png')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('image/png')
+
+    const png = Buffer.from(await response.arrayBuffer())
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+    expect(png.readUInt32BE(16)).toBe(512)
+    expect(png.readUInt32BE(20)).toBe(512)
   })
 
   it('renders a book barcode with the server writer', async () => {

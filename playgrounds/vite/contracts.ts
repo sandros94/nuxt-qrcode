@@ -6,6 +6,7 @@ import {
   toDataURL,
 } from 'nuxt-qrcode/core'
 import type { QRcodeReaderError } from 'nuxt-qrcode/errors'
+import { toPNG, type ToPNGOptions } from 'nuxt-qrcode/png'
 import type { QRcode, QRcodeStream, DetectedBarcode, QRcodeReaderErrorCode } from 'nuxt-qrcode/vue'
 
 type CodeProps = InstanceType<typeof QRcode>['$props']
@@ -27,6 +28,13 @@ export const stream: StreamProps = {
 const matrix = encode('Ticket', { ecc: 'H' })
 const style = defineTemplate({ foreground: '#142756', variant: 'rounded' })
 export const image = toDataURL(renderSVG(matrix, { template: style }))
+
+const print = { width: 512, background: '#ffffff' } satisfies ToPNGOptions
+export const bytes: Promise<Uint8Array<ArrayBuffer>> = toPNG(renderSVG(matrix), print)
+// @ts-expect-error Convert the rendered SVG, not the encoding matrix.
+void toPNG(matrix)
+// @ts-expect-error The conversion always produces a square PNG.
+void toPNG(renderSVG(matrix), { width: 512, height: 128 })
 
 renderSVG(matrix, { inset: { image: '/logo.svg' } })
 type InsetSlot = NonNullable<InstanceType<typeof QRcode>['$slots']['inset']>

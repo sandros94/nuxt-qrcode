@@ -4,6 +4,7 @@
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "customConditions": ["browser"],
     "target": "ES2022",
     "types": ["vite/client"],
     "verbatimModuleSyntax": true

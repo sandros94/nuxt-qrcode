@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { toDataURL } from 'nuxt-qrcode/core'
+import { toPNG } from 'nuxt-qrcode/png'
 import {
   BarcodeCapture,
   QRcode,
@@ -22,6 +23,20 @@ const barcode = ref('')
 watch(text, () => {
   barcode.value = ''
 })
+
+async function downloadPNG() {
+  status.value = ''
+  try {
+    const bytes = await toPNG(svg.value)
+    const link = document.createElement('a')
+    link.download = 'ticket.png'
+    link.href = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : 'Could not download the PNG.'
+  }
+}
 
 async function writeTicket() {
   const value = text.value
@@ -49,6 +64,7 @@ function showError(error: Error) {
     <label>Ticket number <input v-model="text" maxlength="100" /></label>
     <QRcode :value="text" :template="ticket" width="240" />
     <a :href="toDataURL(svg)" download="ticket.svg">Download SVG</a>
+    <button type="button" @click="downloadPNG">Download PNG</button>
     <button type="button" @click="writeTicket">Write barcode</button>
     <img v-if="barcode" :src="barcode" alt="Code 128 ticket" style="max-width: 100%" />
     <h2>Read a ticket</h2>

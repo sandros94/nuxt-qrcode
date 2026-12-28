@@ -58,6 +58,19 @@ For Vue 3.5, add `qrcode()` from `nuxt-qrcode/vite` alongside `@vitejs/plugin-vu
 
 Use `inset` or the Vue `#inset` slot to [center a logo or icon](docs/content/2.recipes/5.icons.md).
 
+## PNG exports
+
+For [browser downloads](docs/content/2.recipes/1.client.md#download-a-png), Canvas needs no extra dependency. On Node, consider [Sharp or IPX](docs/content/2.recipes/6.png.md). For a portable fallback, install `@takumi-rs/wasm` and use the separate [PNG converter](docs/content/4.reference/6.png.md):
+
+```ts
+import { renderSVG } from 'nuxt-qrcode/core'
+import { toPNG } from 'nuxt-qrcode/png'
+
+const png = await toPNG(renderSVG('Ticket 720'), { width: 512 })
+```
+
+Only PNG conversion needs Takumi. It runs locally and can block the calling thread. Check the [Nitro configuration](docs/content/4.reference/6.png.md#nitro-and-nuxt) for your deployment.
+
 ## Writing barcodes
 
 Use `nuxt-qrcode/writer` for ISBN, EAN-8, EAN-13, UPC-A, UPC-E and Code 128. It loads a separate local WebAssembly asset on the first write. QR generation stays synchronous and needs no WebAssembly.

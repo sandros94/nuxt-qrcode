@@ -8,6 +8,25 @@ export class QRcodeEncodeError extends RangeError {
   }
 }
 
+const pngMessages = {
+  PNG_LOAD_FAILED: 'Could not start the PNG converter. Check @takumi-rs/wasm and its local asset.',
+  PNG_RENDER_FAILED: 'Could not convert the SVG to PNG. Check the image or try a smaller width.',
+}
+
+/** Handle unfamiliar codes with a fallback as more conversion failures are distinguished. */
+export type QRcodePngErrorCode = keyof typeof pngMessages
+
+/** A failure to load or run the optional PNG converter. */
+export class QRcodePngError extends Error {
+  readonly code: QRcodePngErrorCode
+
+  constructor(code: QRcodePngErrorCode, options?: ErrorOptions) {
+    super(pngMessages[code], options)
+    this.name = 'QRcodePngError'
+    this.code = code
+  }
+}
+
 const readerMessages = {
   INSECURE_CONTEXT: 'Use HTTPS or localhost to access the camera.',
   CAMERA_UNSUPPORTED: 'Use a browser that supports camera access or choose an image file.',
