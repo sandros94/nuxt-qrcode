@@ -168,6 +168,8 @@ describe('QRcodeStream', () => {
       await wrapper.get('video').trigger('loadeddata')
       await vi.advanceTimersToNextTimerAsync()
     }
+    const overlay = wrapper.get<HTMLCanvasElement>('canvas.overlay').element
+    overlay.width = started ? 320 : 0
     expect(wrapper.emitted('camera-on') ?? []).toHaveLength(started ? 1 : 0)
 
     track.readyState = 'ended'
@@ -176,6 +178,7 @@ describe('QRcodeStream', () => {
 
     expect(wrapper.emitted('error')).toMatchObject([[{ code: 'CAMERA_UNAVAILABLE' }]])
     expect(wrapper.emitted('camera-off') ?? []).toHaveLength(started ? 1 : 0)
+    expect(overlay.width).toBe(0)
     expect(track.stop).toHaveBeenCalledOnce()
     wrapper.unmount()
   })
