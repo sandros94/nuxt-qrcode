@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
 
 import QRcode from '../../../src/runtime/app/components/qrcode.vue'
 import { defineTemplate, encode, renderSVG, SVG_VARIANTS } from '../../../src/runtime/core'
@@ -17,6 +18,60 @@ describe('QRcode component', () => {
     expect(svg.element.getAttribute('viewBox')).toBe(`0 0 ${side} ${side}`)
     expect(svg.get('rect').attributes('fill')).toBe('white')
     expect(svg.get('path').attributes('fill')).toBe('black')
+  })
+
+  it('fits the inset slot inside the same cutout as a reference and replaces the image', async () => {
+    const props = {
+      value: 'Ticket',
+      minVersion: 3,
+      inset: { image: '/logo.svg', modules: 5, padding: 0.5 },
+    }
+    const wrapper = await mountSuspended(QRcode, {
+      props,
+      slots: {
+        inset: ({ size }) => h('circle', { cx: size / 2, cy: size / 2, r: size / 2 }),
+      },
+    })
+    const icon = wrapper.get('svg svg')
+    expect(icon.attributes()).toMatchObject({
+      x: '16.5',
+      y: '16.5',
+      width: '4',
+      height: '4',
+      overflow: 'hidden',
+    })
+    expect(icon.get('circle').element.namespaceURI).toBe('http://www.w3.org/2000/svg')
+    expect(icon.get('circle').attributes()).toMatchObject({ cx: '2', cy: '2', r: '2' })
+    expect(wrapper.find('image').exists()).toBe(false)
+    const reference = await mountSuspended(QRcode, { props })
+    expect(reference.get('image').attributes('href')).toBe('/logo.svg')
+    expect(wrapper.get('path').attributes('d')).toBe(reference.get('path').attributes('d'))
+    await wrapper.setProps({ inset: { modules: 3 } })
+    expect(wrapper.get('svg svg').attributes('width')).toBe('2.5')
+    expect(wrapper.get('svg svg > circle').attributes('r')).toBe('1.25')
+    expect(wrapper.emitted('encoded')).toHaveLength(1)
+  })
+
+  it('renders inline markup inside the template unless a Vue slot replaces it', async () => {
+    const template = defineTemplate({
+      inset: { render: ({ size }) => `<circle r="${size / 2}"/>` },
+      render: ({ body }) => `<g transform="translate(1 0)">${body}</g>`,
+    })
+    const wrapper = await mountSuspended(QRcode, { props: { value: 'Hi', template } })
+    expect(wrapper.get('g[transform] > svg > circle').attributes('r')).toBe('1.25')
+
+    const slotted = await mountSuspended(QRcode, {
+      props: {
+        value: 'Hi',
+        inset: {
+          render: () => {
+            throw new Error('The slot replaces this callback')
+          },
+        },
+      },
+      slots: { inset: () => h('circle', { r: 1 }) },
+    })
+    expect(slotted.get('svg svg > circle').attributes('r')).toBe('1')
   })
 
   it('applies custom dimensions and aspect ratio', async () => {

@@ -16,6 +16,7 @@ export type {
   UseQRcodeReadOptions,
 } from './app/composables/use-qrcode-read'
 export type { QRcodeReaderError, QRcodeReaderErrorCode } from './errors'
+export type { QRcodeInset, QRcodeInsetContext } from './core/inset'
 export type { BarcodeReader, UseBarcodeReadOptions } from './app/composables/use-barcode-read'
 export type { BarcodeCaptureProps, BarcodeCaptureEmits } from './app/components/barcode-capture.vue'
 export type {
@@ -28,7 +29,7 @@ export type {
   BarcodeStreamEmits,
   BarcodeStreamSlots,
 } from './app/components/barcode-stream.vue'
-export type { QRcodeProps, QRcodeEmits } from './app/components/qrcode.vue'
+export type { QRcodeProps, QRcodeEmits, QRcodeSlots } from './app/components/qrcode.vue'
 export type { QRcodeCaptureProps, QRcodeCaptureEmits } from './app/components/qrcode-capture.vue'
 export type {
   QRcodeDropZoneProps,

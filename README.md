@@ -56,6 +56,8 @@ QR codes default to error correction level `M` or stronger if the same grid can 
 
 For Vue 3.5, add `qrcode()` from `nuxt-qrcode/vite` alongside `@vitejs/plugin-vue`. Import components and composables explicitly from `nuxt-qrcode/vue`. See [Vite setup](docs/content/2.recipes/4.vite.md) and [template options](docs/content/1.guide/6.templates.md).
 
+Use `inset` or the Vue `#inset` slot to [center a logo or icon](docs/content/2.recipes/5.icons.md).
+
 ## Writing barcodes
 
 Use `nuxt-qrcode/writer` for ISBN, EAN-8, EAN-13, UPC-A, UPC-E and Code 128. It loads a separate local WebAssembly asset on the first write. QR generation stays synchronous and needs no WebAssembly.

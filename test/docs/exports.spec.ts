@@ -1,5 +1,31 @@
 import { expect, test } from '@playwright/test'
 
+test('reads the same ticket from both center image examples', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (message) => {
+    if (/hydration|mismatch/i.test(message.text())) errors.push(message.text())
+  })
+  const response = await page.goto('/recipes/icons')
+  expect(await response!.text()).toContain('iconify--lucide')
+  const icon = page.getByRole('img', { name: 'Ticket 720 with a Nuxt Icon' })
+  const heart = icon.locator('svg svg.iconify--lucide')
+  await expect(heart.locator('path')).toBeVisible()
+  await expect(heart).toHaveAttribute('width', '4.5')
+  await expect(heart).toHaveAttribute('height', '4.5')
+  for (const example of [page.getByAltText('Ticket 720 with an embedded image'), icon]) {
+    const buffer = await example.screenshot()
+    await page.getByRole('button', { name: 'Scan a QR code or barcode' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Scan a QR code or barcode' })
+    await dialog
+      .getByLabel('Choose an image')
+      .setInputFiles({ name: 'example.png', mimeType: 'image/png', buffer })
+    await expect(dialog.locator('output')).toHaveText('Ticket 720')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+  }
+  expect(errors).toEqual([])
+})
+
 function cameraTrack(element: Element) {
   if (!(element instanceof HTMLVideoElement && element.srcObject instanceof MediaStream)) {
     throw new Error('Expected a live video preview.')

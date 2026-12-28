@@ -1,4 +1,10 @@
-import { defineTemplate, encode, renderSVG, toDataURL } from 'nuxt-qrcode/core'
+import {
+  defineTemplate,
+  encode,
+  type QRcodeInsetContext,
+  renderSVG,
+  toDataURL,
+} from 'nuxt-qrcode/core'
 import type { QRcodeReaderError } from 'nuxt-qrcode/errors'
 import type { QRcode, QRcodeStream, DetectedBarcode, QRcodeReaderErrorCode } from 'nuxt-qrcode/vue'
 
@@ -22,6 +28,23 @@ const matrix = encode('Ticket', { ecc: 'H' })
 const style = defineTemplate({ foreground: '#142756', variant: 'rounded' })
 export const image = toDataURL(renderSVG(matrix, { template: style }))
 
+renderSVG(matrix, { inset: { image: '/logo.svg' } })
+type InsetSlot = NonNullable<InstanceType<typeof QRcode>['$slots']['inset']>
+export const insetSlot: InsetSlot = (props) => {
+  const { size }: QRcodeInsetContext = props
+  size satisfies number
+  return []
+}
+const badge = defineTemplate({ inset: { render: ({ size }) => `<circle r="${size / 2}"/>` } })
+renderSVG(matrix, { template: badge })
+renderSVG(matrix, { template: badge, inset: false })
+export const withoutLogo: CodeProps = { value: 'Ticket', template: badge, inset: false }
+// @ts-expect-error Use an object to request a cutout, not true.
+renderSVG(matrix, { inset: true })
+// @ts-expect-error An inset has at most one source.
+renderSVG(matrix, { inset: { ...badge.inset, image: '/logo.svg' } })
+// @ts-expect-error Raw SVG must come from a trusted callback.
+renderSVG(matrix, { inset: { render: '<circle/>' } })
 // @ts-expect-error The input must be an SVG string.
 toDataURL(new Uint8Array())
 // @ts-expect-error SVG coordinates are always in modules.
