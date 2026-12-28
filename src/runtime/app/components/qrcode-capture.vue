@@ -25,7 +25,6 @@ const { onChange } = useImageReader(props, emit)
     name="image"
     aria-label="Choose images to scan for barcodes"
     accept="image/*"
-    capture="environment"
     multiple
     @change="onChange"
   />

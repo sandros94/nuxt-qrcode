@@ -19,7 +19,8 @@ export function scan(video: HTMLVideoElement, options: ScanOptions): () => void 
   let stopped = false
   let frame: number | undefined
   let lastScan = performance.now()
-  let previous: string[] = []
+  let previous = new Set<string>()
+  let emptySince: number | undefined
 
   function fail(cause: unknown) {
     // Detector errors already carry a code. Drawing and tracking can also fail.
@@ -41,10 +42,16 @@ export function scan(video: HTMLVideoElement, options: ScanOptions): () => void 
             const codes = await detector.detect(video)
             if (stopped) return
 
-            // A blurry frame must not reset duplicate suppression.
-            if (codes.some((code) => !previous.includes(code.rawValue))) {
-              previous = codes.map((code) => code.rawValue)
-              options.onDetect(codes)
+            if (codes.length) {
+              emptySince = undefined
+              const keys = codes.map(({ format, rawValue }) => `${format}:${rawValue}`)
+              const hasNewCode = keys.some((key) => !previous.has(key))
+              previous = new Set(keys)
+              if (hasNewCode) options.onDetect(codes)
+            } else if (previous.size) {
+              // Ignore a blurry frame at either scan rate. Allow a deliberate rescan.
+              emptySince ??= time
+              if (time - emptySince >= 1000) previous.clear()
             }
 
             if (options.track && codes.length) {

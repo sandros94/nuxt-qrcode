@@ -30,6 +30,7 @@ describe('reader defaults', () => {
 
 describe('QRcodeStream', () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -120,6 +121,66 @@ describe('QRcodeStream', () => {
     wrapper.unmount()
   })
 
+  it.each([false, true])('reports unexpected track termination (started: %s)', async (started) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const track = Object.assign(new EventTarget(), {
+      readyState: 'live',
+      stop: vi.fn<() => void>(),
+    })
+    const stream = Object.assign(new MediaStream(), {
+      getTracks: () => [track],
+      getVideoTracks: () => [track],
+    })
+    vi.stubGlobal('isSecureContext', true)
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream } })
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockReturnValue(new Promise<void>(() => {}))
+    vi.spyOn(scanner, 'scan').mockReturnValue(() => {})
+    const wrapper = mount(QRcodeStream)
+    await flushPromises()
+    if (started) {
+      await wrapper.get('video').trigger('loadeddata')
+      await vi.advanceTimersToNextTimerAsync()
+    }
+    expect(wrapper.emitted('camera-on') ?? []).toHaveLength(started ? 1 : 0)
+
+    track.readyState = 'ended'
+    track.dispatchEvent(new Event('ended'))
+    await flushPromises()
+
+    expect(wrapper.emitted('error')).toMatchObject([[{ code: 'CAMERA_UNAVAILABLE' }]])
+    expect(wrapper.emitted('camera-off') ?? []).toHaveLength(started ? 1 : 0)
+    expect(track.stop).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('distinguishes formats, follows visible codes and ignores brief empty frames', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
+    vi.spyOn(camera, 'startCamera').mockResolvedValue({})
+    const a = { format: 'code_128', rawValue: '4006381333931' }
+    const b = { ...a, format: 'ean_13' }
+    const frames = [[a], [], [a], [b], [a, b], [a], [b], [], [], [], [b]]
+    vi.stubGlobal(
+      'BarcodeDetector',
+      class {
+        static async getSupportedFormats() {
+          return ['code_128', 'ean_13']
+        }
+        async detect() {
+          return frames.shift() ?? []
+        }
+      },
+    )
+    const wrapper = mount(QRcodeStream, { props: { formats: ['code_128', 'ean_13'] } })
+    Object.defineProperty(wrapper.get('video').element, 'readyState', { value: 2 })
+    await flushPromises()
+    // Allow eleven scans at two scans per second, including animation frame rounding.
+    await vi.advanceTimersByTimeAsync(6000)
+
+    expect(frames).toHaveLength(0)
+    expect(wrapper.emitted('detect')).toEqual([[[a]], [[b]], [[a, b]], [[b]], [[b]]])
+    wrapper.unmount()
+  })
+
   it('releases a camera that became available after unmount', async () => {
     const pending = Promise.withResolvers<MediaStream>()
     const getUserMedia = vi.fn<MediaDevices['getUserMedia']>(() => pending.promise)
@@ -142,6 +203,16 @@ describe('QRcodeStream', () => {
 
 describe('image readers', () => {
   afterEach(() => vi.unstubAllGlobals())
+
+  it('lets the browser choose saved files unless camera capture is requested', () => {
+    const picker = mount(QRcodeCapture)
+    expect(picker.get('input').attributes('capture')).toBeUndefined()
+    picker.unmount()
+
+    const capture = mount(QRcodeCapture, { attrs: { capture: 'environment' } })
+    expect(capture.get('input').attributes('capture')).toBe('environment')
+    capture.unmount()
+  })
 
   it('reports a rejected image URL without including the URL in the message', async () => {
     const wrapper = mount(QRcodeDropZone)

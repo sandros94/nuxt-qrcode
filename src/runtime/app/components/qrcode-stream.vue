@@ -12,7 +12,7 @@ import {
   watch,
 } from 'vue'
 
-import type { QRcodeReaderError } from '../../errors'
+import { QRcodeReaderError } from '../../errors'
 import { type CameraCapabilities, startCamera } from '../reader/_camera'
 import { toReaderError } from '../reader/_errors'
 import { useReaderFormats } from '../reader/_formats'
@@ -105,7 +105,10 @@ watch(
         constraints: props.constraints,
         torch: props.torch,
         signal,
-        onEnded: stop,
+        onEnded() {
+          stop()
+          emit('error', new QRcodeReaderError('CAMERA_UNAVAILABLE'))
+        },
       })
       if (signal.aborted) return
 
