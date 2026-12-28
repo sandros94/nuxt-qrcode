@@ -74,7 +74,9 @@ Pass a string including the check digit. See [barcode formats and options](docs/
 - `QRcodeStream` renders its preview during SSR. It requests camera access after mounting on HTTPS or localhost. Set `paused` to release the camera.
 - `createDetector(formats)` from `nuxt-qrcode/reader` reads images without Vue. It uses the browser's native detector when supported and loads a local WebAssembly fallback as needed.
 
-Listen for `detect` and `error` on all three components. Treat decoded text as untrusted input.
+Use `BarcodeCapture`, `BarcodeDropZone`, `BarcodeStream` or `useBarcodeRead()` to start with the six writer formats instead of QR codes. Without Vue, import `createDetector` and `BARCODE_READER_FORMATS` from `nuxt-qrcode/reader` and call `createDetector(BARCODE_READER_FORMATS)`.
+
+Both sets of components emit `detect` and `error`. Treat decoded text as untrusted input.
 
 ## Handling errors
 

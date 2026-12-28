@@ -23,9 +23,16 @@ export async function createReader(
   try {
     const supported = await Native.getSupportedFormats()
     if (signal?.aborted) return inactive
-    if (!formats.every((format) => supported.includes(format)))
+
+    // Native detectors can report ISBNs as EAN-13. Never widen an ISBN-only request.
+    const nativeFormats =
+      formats.includes('ean_13') && !supported.includes('isbn')
+        ? formats.filter((format) => format !== 'isbn')
+        : formats
+
+    if (!nativeFormats.every((format) => supported.includes(format)))
       return createFallback(formats, signal)
-    detector = new Native({ formats })
+    detector = new Native({ formats: nativeFormats })
   } catch {
     return createFallback(formats, signal)
   }

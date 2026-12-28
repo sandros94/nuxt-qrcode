@@ -14,7 +14,7 @@ test('loads the writer and reader independently and scans a real barcode', async
   const buffer = await page.getByAltText('Code 128 ticket').screenshot()
   expect(assets.map((url) => url.pathname)).toEqual([expect.stringContaining('zxing_writer')])
   await page
-    .locator('input[name=image]')
+    .getByLabel('Read a barcode')
     .setInputFiles({ name: 'barcode.png', mimeType: 'image/png', buffer })
   await expect(page.getByRole('status')).toHaveText('Ticket 720')
   expect(assets.map((url) => url.pathname)).toEqual([

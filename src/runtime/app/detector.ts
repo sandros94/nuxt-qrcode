@@ -4,6 +4,7 @@ import { DEFAULT_READER_FORMATS } from './_internal/formats'
 import { createReader, type Detector } from './reader/_detector'
 
 export { QRcodeReaderError, type QRcodeReaderErrorCode } from '../errors'
+export { BARCODE_READER_FORMATS } from './_internal/formats'
 export type { BarcodeFormat, Detector }
 export type { DetectedBarcode, Point2D } from 'barcode-detector/pure'
 

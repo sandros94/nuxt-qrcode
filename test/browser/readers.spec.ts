@@ -31,7 +31,7 @@ test.describe('Vite readers', () => {
     expect(requests.some((url) => url.pathname.endsWith('.wasm'))).toBe(false)
 
     await page
-      .locator('input[name=image]')
+      .locator('main > input[name=image]')
       .setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer })
     await expect(page.getByRole('status')).toHaveText('Ticket 302')
     expect(requests.some((url) => url.pathname.endsWith('.wasm'))).toBe(true)

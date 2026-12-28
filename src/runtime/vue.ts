@@ -2,6 +2,10 @@ import type { App } from 'vue'
 
 import { qrcodeDefaults, type QRcodeDefaults } from './app/defaults'
 
+export { default as BarcodeCapture } from './app/components/barcode-capture.vue'
+export { default as BarcodeDropZone } from './app/components/barcode-drop-zone.vue'
+export { default as BarcodeStream } from './app/components/barcode-stream.vue'
+export { useBarcodeRead } from './app/composables/use-barcode-read'
 export { default as QRcode } from './app/components/qrcode.vue'
 export { default as QRcodeCapture } from './app/components/qrcode-capture.vue'
 export { default as QRcodeDropZone } from './app/components/qrcode-drop-zone.vue'

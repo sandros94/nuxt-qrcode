@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import {
   addComponent,
+  addComponentsDir,
   addImportsDir,
   addPlugin,
   addServerImportsDir,
@@ -23,7 +24,7 @@ export interface ModuleOptions {
   /** Register components globally rather than importing them on demand. */
   global?: boolean
   reader?: {
-    /** Formats to scan when a reader doesn't specify its own. Defaults to `['qr_code']`. */
+    /** Default formats for the QR readers. Barcode readers use their own preset. Defaults to `['qr_code']`. */
     formats?: BarcodeFormat[]
   }
   /** Serializable defaults shared by Vue and Nitro. */
@@ -99,6 +100,12 @@ export default defineNuxtModule<ModuleOptions>({
         meta: { description: `@deprecated Use ${name} instead.` },
       })
     }
+    addComponentsDir({
+      path: resolver.resolve('./runtime/app/components'),
+      pattern: 'barcode-*.vue',
+      global: options.global,
+      watch: false,
+    })
   },
 })
 

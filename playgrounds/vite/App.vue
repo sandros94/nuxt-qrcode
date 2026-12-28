@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toDataURL } from 'nuxt-qrcode/core'
 import {
+  BarcodeCapture,
   QRcode,
   QRcodeCapture,
   QRcodeDropZone,
@@ -53,6 +54,10 @@ function showError(error: Error) {
     <h2>Read a ticket</h2>
     <QRcodeCapture :formats="['qr_code', 'code_128']" @detect="showCodes" @error="showError" />
     <QRcodeDropZone @detect="showCodes" @error="showError" />
+    <label
+      >Read a barcode
+      <BarcodeCapture aria-label="Read a barcode" @detect="showCodes" @error="showError"
+    /></label>
     <button type="button" @click="scanning = !scanning">
       {{ scanning ? 'Stop camera' : 'Start camera' }}
     </button>
