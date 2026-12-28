@@ -7,8 +7,6 @@ import {
 } from 'nuxt-qrcode/reader'
 import type { CameraConstraints, CameraState } from 'nuxt-qrcode/vue'
 
-import { useScanHistory } from '~/composables/useScanHistory'
-
 const selection = ref<'default' | 'publications' | BarcodeFormat>('default')
 const formats = computed<readonly BarcodeFormat[]>(() => {
   if (selection.value === 'default') return ['qr_code', ...BARCODE_READER_FORMATS]

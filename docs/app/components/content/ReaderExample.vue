@@ -2,8 +2,6 @@
 import type { QRcodeReaderError } from 'nuxt-qrcode/errors'
 import type { DetectedBarcode } from 'nuxt-qrcode/reader'
 
-import { useScanHistory } from '~/composables/useScanHistory'
-
 const props = defineProps<{ mode: 'camera' | 'file' | 'drop' }>()
 const { entries, notice, pickerKey, record, clear } = useScanHistory()
 const scanning = ref(false)
