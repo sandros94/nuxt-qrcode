@@ -13,6 +13,8 @@
 
 Use the Node.js and pnpm versions in `package.json`. Run `pnpm install` and `pnpm dev:prepare` before the first check. The module-builder 1.0.4 patch restores the default export in development declarations.
 
-1. Run `pnpm lint:fix`, `pnpm typecheck` and `pnpm test`. Vitest covers pure generation, Vue behavior and HTTP requests against `playgrounds/basic/`. Review SVG snapshot changes before accepting them.
+Reuse each app build and server across its suite. Add Nuxt HTTP tests to `test/e2e/playground.spec.ts`. Its single `setup()` builds `playgrounds/basic/` with production output outside the workspace so local dependencies can't mask missing files. Keep Playwright servers in the suite configs, not individual tests or `describe` blocks.
+
+1. Run `pnpm lint:fix`, `pnpm typecheck` and `pnpm test`. Vitest covers pure generation, Vue behavior and the detached Nuxt server. Review SVG snapshot changes before accepting them.
 2. For runtime changes, run `pnpm prepack`, `pnpm -F nuxt-qrcode-vite typecheck` and `pnpm test:browser` against the built package. Install Chromium once with `pnpm exec playwright install chromium`. The browser tests decode a real image but simulate the camera. Check permissions, switching and torch on physical devices before release.
 3. Run `pnpm dev:prepare` again after building or packing to restore the source links. Run `pnpm test:docs` to build the docs and check the playground, image routes and local reader in Chromium.

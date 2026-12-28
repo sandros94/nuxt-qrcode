@@ -1,13 +1,22 @@
+import { randomUUID } from 'node:crypto'
+import { rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { $fetch, setup } from '@nuxt/test-utils/e2e'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 
 import { renderSVG, SVG_VARIANTS, toDataURL } from '../../src/runtime/core'
 
 describe('playground e2e', async () => {
+  // Keep the shared production server outside the workspace so missing dependencies can't resolve from it.
+  const dir = join(tmpdir(), `nuxt-qrcode-${randomUUID()}`)
+  afterAll(() => rm(dir, { recursive: true, force: true }))
   await setup({
     rootDir: fileURLToPath(new URL('../../playgrounds/basic', import.meta.url)),
+    dev: false,
+    nuxtConfig: { nitro: { output: { dir } } },
   })
 
   it('renders a book barcode with the server writer', async () => {

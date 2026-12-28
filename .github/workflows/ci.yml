@@ -22,9 +22,6 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm build
-      - name: Check packaged Vue declarations
-        run: pnpm -F nuxt-qrcode-vite typecheck
 
   test:
     needs: check
@@ -47,6 +44,9 @@ jobs:
       - name: Build module for Vite
         if: matrix.name == 'browser'
         run: pnpm build
+      - name: Check packaged Vue declarations
+        if: matrix.name == 'browser'
+        run: pnpm -F nuxt-qrcode-vite typecheck
       - name: Install Chromium
         if: matrix.name == 'browser' || matrix.name == 'docs'
         run: pnpm exec playwright install --with-deps chromium
