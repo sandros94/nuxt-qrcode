@@ -1,131 +1,21 @@
-<!-- ⚠️  MAINTENANCE NOTICE
-  This file and the `.agents/` folder are the **single source of truth**
-  for any AI agent working on this project. They MUST be kept up-to-date
-  whenever the project structure, conventions, tooling, or plans change.
-  If you change something in the codebase that invalidates information here
-  or in any `.agents/` document, update the relevant files in the same PR. -->
+# Nuxt QRCode
 
-## Core Principle — Ask First
+## Runtime boundaries
 
-**When in doubt, ask before acting.** It is always more important to understand the vision and the request than to assume. There is no shame or wasted time in asking clarifying questions — this applies to every conversation and every task in this project.
+- `src/module.ts` registers Nuxt components, composables and the server utility. Keep `nuxt-qrcode/core` independent of Nuxt, Vue and DOM types. Vue and server generation share the renderer in `src/runtime/core/`.
+- `renderSVG()` is the only QR renderer. Use one unit per module. Test `dots` directly with solid finder rings and centers.
+- `src/runtime/app/` also ships to standalone Vue apps. Declare component props, emits and slots in TypeScript. Render reader markup during SSR and request camera access only after mount.
+- `nuxt-qrcode/reader` works without Vue. Load the local ZXing reader only when native detection can't handle the formats or input. Keep the WASM version aligned with `barcode-detector` and preserve the reader attribution in `README.md`.
+- Keep `nuxt-qrcode/writer` independent of the reader and QR core. Check the `#nuxt-qrcode-writer` browser and Node asset loaders and the Nitro virtual module against a detached production build. Never fall back to a CDN.
+- Define public errors in `src/runtime/errors.ts` without imports. Re-export each class from its feature entry, never the reverse. Otherwise Vite can emit unused WASM assets for `nuxt-qrcode/errors`. Preserve native validation errors and wrapped causes. Add new codes to the [error guide](docs/content/1.guide/7.errors.md) without changing the meaning of existing codes.
+- Update `docs/content/` with public API changes. Share settings through `docs/shared/design.ts`. Keep the payload in the fragment until the user requests a server preview or public image. Never put reader inputs or results in URLs, analytics or storage.
 
-## Agent Memory — `.agents/` Folder
+## Checks
 
-The `.agents/` directory is the **memory** of this project for AI agents. It is organized as follows:
+Use the Node.js and pnpm versions in `package.json`. Run `pnpm install` and `pnpm dev:prepare` before the first check. The module-builder 1.0.4 patch restores the default export in development declarations.
 
-### `skills/`
+Reuse each app build and server across its suite. Add Nuxt HTTP tests to `test/e2e/playground.spec.ts`. Its single `setup()` builds `playgrounds/basic/` with production output outside the workspace so local dependencies can't mask missing files. Keep Playwright servers in the suite configs, not individual tests or `describe` blocks.
 
-Dependency-specific skills. These are installed or updated by the user and provide framework/library documentation that agents should consult when working with those technologies. Individual skill files are **not** tracked in this document — just know they are available when relevant to the task at hand.
-
-### `contribution/`
-
-Standard approaches, patterns, and implementation guides developed for this project. These documents describe _how_ we build things here.
-
-| File                                                         | Description                                       |
-| ------------------------------------------------------------ | ------------------------------------------------- |
-| [`contribution/testing.md`](.agents/contribution/testing.md) | Testing strategy, test types, and known patterns. |
-
-### `vision/`
-
-If available use [`vision/IDENTITY.md`](.agents/vision/IDENTITY.md) for project identity, core principles, and high-level goals. Use other vision documents for design and planning information that describes _what_ the project should become in each area. Contents come from external discussions, planned designs, and similar sources. Users may bring documents that need slight adaptation to fit the project context before being stored here.
-
-**Important:** if a technical limitation is discovered during implementation that conflicts with a vision document, **stop and update the vision document first** with a new approach or solution before writing any code. Vision documents are the drawing board — go back to it before implementing workarounds.
-
-### [`TODO.md`](.agents/TODO.md)
-
-Tracks current and next steps for project-specific implementations. Completed items are removed once committed — there is no need to accumulate history of past work.
-
-## First-time Setup for Development
-
-- Run `pnpm install` to install dependencies.
-- Run `pnpm dev:prepare` to stub the module and prepare playground/docs type support.
-
-## Key Scripts
-
-- `pnpm dev:prepare` — stubs the module build and prepares the playground and docs for development.
-- `pnpm dev` — starts the playground with a dev server.
-- `pnpm prepack` — builds the module for publishing.
-- `pnpm lint` — lint the codebase.
-- `pnpm lint:fix` — automatically fix lint issues.
-- `pnpm test` — run all tests.
-- `pnpm test:unit` — unit tests only.
-- `pnpm test:nuxt` — nuxt environment tests only.
-- `pnpm test:e2e` — e2e tests only (builds the playground).
-- `pnpm typecheck` — type-check the module, playground, and docs.
-
-Each script is independent — `test` does **not** run lint or type-check.
-**Always run** `pnpm lint:fix` and `pnpm typecheck` after making changes.
-
-## Repository Structure
-
-- `.agents/` — Agent memory: skills, contribution guides, vision documents, and TODO.
-- `.github/` — GitHub configuration (funding, workflows).
-- `src/` — Module source code.
-  - `src/module.ts` — Module definition and setup.
-  - `src/runtime/` — Runtime code shipped with the module (app, server utils, types, utilities).
-- `test/` — Tests (unit, nuxt environment, e2e).
-- `playground/` — Nuxt app for manual testing and development of the module. Also used as the target app for e2e tests.
-- `docs/` — Documentation site (Nuxt Content).
-- `dist/` — Built module output (not committed).
-
-## Testing Strategy
-
-Three test types: **unit** (pure functions, no Nuxt runtime), **nuxt** (composables/components with Nuxt runtime), **e2e** (real HTTP against the built playground). See [`.agents/contribution/testing.md`](.agents/contribution/testing.md) for full documentation.
-
-- `pnpm test` — Run all vitest tests.
-- `pnpm test:unit` — Unit tests only.
-- `pnpm test:nuxt` — Nuxt environment tests only.
-- `pnpm test:e2e` — E2E tests (builds the playground).
-- `pnpm typecheck` — Type-check only.
-
-## Development Workflow
-
-### Making Changes
-
-1. Make changes in `src/`.
-2. Run `pnpm lint:fix`.
-3. Run `pnpm typecheck`.
-4. Run `pnpm test`.
-
-## Contribution Principles
-
-- Prefer **minimal, targeted changes** over large refactors.
-- Avoid introducing new dependencies unless strictly necessary. Add runtime deps to `dependencies` only if they are needed by consuming apps; otherwise use `devDependencies`.
-- Be mindful of **bundle size** — this is a module shipped to users. Check build output with `pnpm prepack`.
-- Never modify files outside the scope of the requested change.
-
-## Common Gotchas
-
-- **Don't use runtime-specific APIs** — Module runtime code may run in multiple runtimes (Node, Deno, Bun, workers, edge).
-- **Bundle size matters** — Every dependency added to `dependencies` impacts consuming apps.
-- **Nuxt version compatibility** — The module targets `nuxt >=3.0.0 || >=4.0.0`. Avoid APIs that only exist in one major version.
-
-## Error & Logging Guidelines
-
-- Prefer explicit errors over silent failures.
-- Use warnings for recoverable situations; throw for invalid states.
-- Include actionable context in error messages.
-
-## Documentation Requirements
-
-- Update types and JSDoc for API changes.
-- Update `docs/content/` when adding or changing public-facing features.
-
-## Code Conventions
-
-- Use **ESM** and modern JavaScript.
-- Avoid barrel files (`index.ts` re-exports); import directly from specific modules.
-- Place non-exported/internal helpers at the end of the file.
-- For multi-arg functions, use an options object as the second parameter.
-- Split logic across files; avoid long single-file modules (>200 LoC). Use `_*` prefix for internal files.
-- Prefer **Web APIs** over Node.js APIs where possible.
-- Do not add comments explaining what the line does unless prompted.
-- Before adding new code, study surrounding patterns, naming conventions, and architectural decisions.
-- Use existing UnJS utilities and dependencies before adding new packages.
-- Keep runtime code minimal and fast.
-
-## Commit Conventions
-
-- Use **semantic commit messages**, lower-case (e.g., `fix(runtime): resolve svg render issue`).
-- Prefer to include scope (e.g., `feat(runtime):`, `fix(composables):`, `docs:`, `test:`).
-- Add a short description in a new line when helpful.
+1. Run `pnpm lint:fix`, `pnpm typecheck` and `pnpm test`. Vitest covers pure generation, Vue behavior and the detached Nuxt server. Review SVG snapshot changes before accepting them.
+2. For runtime changes, run `pnpm prepack`, `pnpm -F nuxt-qrcode-vite typecheck` and `pnpm test:browser` against the built package. Install Chromium once with `pnpm exec playwright install chromium`. The browser tests decode a real image but simulate the camera. Check permissions, switching and torch on physical devices before release.
+3. Run `pnpm dev:prepare` again after building or packing to restore the source links. Run `pnpm test:docs` to build the docs and check the playground, image routes and local reader in Chromium.

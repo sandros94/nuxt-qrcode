@@ -1,27 +1,14 @@
+import { useRuntimeConfig } from 'nuxt/server'
 import type { QrCodeGenerateData } from 'uqr'
-import { defu } from 'defu'
 
-import type { RenderSVGOptions } from '#qrcode/utils/qrcode/svg/render'
-import { renderSVG, renderSVGBase64 } from '#qrcode/utils/qrcode/svg/render'
+import { type QRcodeOptions, renderSVG, withQRcodeDefaults } from '../../core/svg/render'
 
-import { useRuntimeConfig } from '#imports'
+/** Apply this Nuxt app's QR defaults to a server-side render. */
+export function useQRcode(data: QrCodeGenerateData, options: QRcodeOptions = {}): string {
+  return renderSVG(data, withQRcodeDefaults(options, useRuntimeConfig().public.qrcode.options))
+}
 
-export function useQrcode(
-  data: QrCodeGenerateData,
-  options: RenderSVGOptions & {
-    toBase64?: boolean
-  } = {},
-) {
-  const { toBase64, ...opts } = options
-  const _options = defu(
-    opts,
-    (useRuntimeConfig().public.qrcode as any).options,
-  ) as RenderSVGOptions
-
-  if (toBase64) {
-    return renderSVGBase64(data, _options)
-  }
-  else {
-    return renderSVG(data, _options)
-  }
+export {
+  /** @deprecated Use useQRcode instead. */
+  useQRcode as useQrcode,
 }

@@ -1,88 +1,131 @@
 {
   "name": "nuxt-qrcode",
   "version": "0.4.10",
-  "description": "A Nuxt module to provide support for QR Code generation and read.",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/sandros94/nuxt-qrcode.git"
-  },
+  "description": "Generate QR codes and write and read barcodes in Nuxt, Vue and Vite projects.",
   "homepage": "https://qrcode.s94.dev",
   "license": "MIT",
-  "type": "module",
   "author": {
     "name": "Sandro Circi",
     "email": "sandro.circi@digitoolmedia.com"
   },
+  "repository": "sandros94/nuxt-qrcode",
+  "files": [
+    "dist",
+    "!dist/**/tsconfig.json"
+  ],
+  "type": "module",
+  "main": "./dist/module.mjs",
+  "types": "./dist/types.d.mts",
+  "imports": {
+    "#nuxt-qrcode-writer": {
+      "node": "./dist/runtime/writer/_node.js",
+      "default": "./dist/runtime/writer/_browser.js"
+    }
+  },
   "exports": {
     ".": {
-      "types": "./dist/module.d.mts",
+      "types": "./dist/types.d.mts",
       "import": "./dist/module.mjs"
+    },
+    "./core": {
+      "types": "./dist/runtime/core.d.ts",
+      "import": "./dist/runtime/core.js"
+    },
+    "./errors": {
+      "types": "./dist/runtime/errors.d.ts",
+      "import": "./dist/runtime/errors.js"
+    },
+    "./vue": {
+      "types": "./dist/runtime/vue.d.ts",
+      "import": "./dist/runtime/vue.js"
+    },
+    "./reader": {
+      "types": "./dist/runtime/app/detector.d.ts",
+      "import": "./dist/runtime/app/detector.js"
+    },
+    "./writer": {
+      "types": "./dist/runtime/writer.d.ts",
+      "import": "./dist/runtime/writer.js"
+    },
+    "./vite": {
+      "types": "./dist/runtime/vite.d.ts",
+      "import": "./dist/runtime/vite.js"
     }
   },
-  "typesVersions": {
-    "*": {
-      ".": [
-        "./dist/module.d.mts"
-      ]
-    }
-  },
-  "main": "./dist/module.mjs",
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "prepack": "nuxt-module-build build",
-    "build": "pnpm prepack",
-    "dev": "nuxt dev playground",
-    "dev:build": "nuxt build playground",
-    "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && nuxt prepare playground && nuxt prepare docs",
+    "build": "nuxt-module-build prepare && nuxt-module-build build",
+    "prepack": "pnpm build",
+    "dev": "nuxt dev playgrounds/basic",
+    "dev:vite": "pnpm -F nuxt-qrcode-vite dev",
+    "dev:build": "nuxt build playgrounds/basic",
+    "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && pnpm -F './playgrounds/*' --if-present run dev:prepare && nuxt prepare test/nuxt && nuxt prepare docs && pnpm simple-git-hooks",
     "docs": "nuxt dev docs",
     "docs:build": "nuxt build docs",
     "docs:preview": "nuxt preview docs",
-    "release": "pnpm lint && pnpm typecheck && pnpm test && pnpm prepack && changelogen --release --push",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "fmt": "eslint . --fix",
+    "lint": "oxlint . && oxfmt --check .",
+    "lint:fix": "oxlint --fix . && oxfmt .",
+    "fmt": "pnpm lint:fix",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:nuxt": "vitest run --project nuxt",
     "test:e2e": "vitest run --project e2e",
     "test:watch": "vitest watch",
-    "typecheck": "vue-tsc --noEmit && nuxt typecheck playground && nuxt typecheck docs"
+    "test:browser": "playwright test",
+    "test:docs": "pnpm docs:build && playwright test --config playwright.docs.config.ts",
+    "typecheck": "vue-tsc --noEmit && tsc --noEmit -p src/runtime/server && pnpm -F './playgrounds/*' typecheck && pnpm -F nuxt-qrcode-docs typecheck"
   },
   "dependencies": {
-    "@nuxt/kit": "^4.4.2",
-    "@vueuse/core": "^14.1.0",
-    "defu": "^6.1.6",
+    "@nuxt/kit": "^4.7.1",
+    "barcode-detector": "3.2.6",
     "uqr": "^0.1.2",
-    "vue-qrcode-reader": "^5.7.3"
+    "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
-    "@nuxt/devtools": "^3.1.1",
-    "@nuxt/eslint-config": "^1.15.2",
-    "@nuxt/module-builder": "^1.0.2",
-    "@nuxt/test-utils": "^4.0.0",
-    "@vue/test-utils": "^2.4.6",
-    "changelogen": "^0.6.2",
-    "eslint": "^10.1.0",
-    "happy-dom": "^20.8.4",
-    "nuxt": "^4.4.2",
-    "vitest": "^4.1.0",
-    "vue-tsc": "^3.2.6"
+    "@nuxt/devtools": "4.3.0",
+    "@nuxt/module-builder": "1.0.4",
+    "@nuxt/schema": "4.7.1",
+    "@nuxt/test-utils": "4.5.0",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^26.0.0",
+    "@vue/test-utils": "2.6.0",
+    "happy-dom": "21.0.4",
+    "nuxt": "catalog:",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "simple-git-hooks": "2.14.0",
+    "typescript": "6.0.3",
+    "vite": "catalog:",
+    "vitest": "5.1.2",
+    "vue": "catalog:",
+    "vue-tsc": "3.4.1"
   },
-  "resolutions": {
-    "nuxt-qrcode": "workspace:*"
+  "peerDependencies": {
+    "vite": ">=7",
+    "vue": "^3.5.0"
   },
-  "pnpm": {
-    "ignoredBuiltDependencies": [
-      "@parcel/watcher",
-      "@tailwindcss/oxide",
-      "better-sqlite3",
-      "esbuild",
-      "sharp",
-      "unrs-resolver",
-      "vue-demi"
-    ]
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
   },
-  "packageManager": "pnpm@10.33.0"
+  "simple-git-hooks": {
+    "pre-commit": "pnpm lint && pnpm typecheck"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.28.0",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": ">=24.17.0",
+      "onFail": "error"
+    }
+  },
+  "packageManager": "pnpm@12.28.0"
 }

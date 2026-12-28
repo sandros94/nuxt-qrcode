@@ -1,133 +1,127 @@
-import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import Qrcode from '../../../src/runtime/app/components/qrcode.vue'
+import { describe, expect, it } from 'vitest'
 
-describe('Qrcode component', () => {
-  const testValue = 'https://github.com/sandros94/nuxt-qrcode'
+import QRcode from '../../../src/runtime/app/components/qrcode.vue'
+import { defineTemplate, encode, renderSVG, SVG_VARIANTS } from '../../../src/runtime/core'
 
-  it('renders svg element', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue },
-    })
-    expect(wrapper.find('svg').exists()).toBe(true)
+describe('QRcode component', () => {
+  const value = 'https://github.com/sandros94/nuxt-qrcode'
+
+  it('renders an SVG sized to its matrix with default colors', async () => {
+    const side = encode(value).size
+
+    const wrapper = await mountSuspended(QRcode, { props: { value } })
+    const svg = wrapper.get('svg')
+
+    expect(svg.attributes('xmlns')).toBe('http://www.w3.org/2000/svg')
+    expect(svg.element.getAttribute('viewBox')).toBe(`0 0 ${side} ${side}`)
+    expect(svg.get('rect').attributes('fill')).toBe('white')
+    expect(svg.get('path').attributes('fill')).toBe('black')
   })
 
-  it('has correct xmlns attribute', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue },
-    })
-    expect(wrapper.find('svg').attributes('xmlns')).toBe('http://www.w3.org/2000/svg')
+  it('applies custom dimensions and aspect ratio', async () => {
+    const props = { value, width: 200, height: 200, preserveAspectRatio: 'xMidYMid meet' }
+
+    const wrapper = await mountSuspended(QRcode, { props })
+    const svg = wrapper.get('svg')
+
+    expect(svg.attributes('width')).toBe('200')
+    expect(svg.attributes('height')).toBe('200')
+    expect(svg.element.getAttribute('preserveAspectRatio')).toBe(props.preserveAspectRatio)
   })
 
-  it('has viewBox attribute', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue },
+  it.each([false, true])('applies custom colors with invert set to %s', async (invert) => {
+    const background = '#FFFFFF'
+    const foreground = '#FF00FF'
+
+    const wrapper = await mountSuspended(QRcode, {
+      props: { value, background, foreground, invert },
     })
-    const attrs = wrapper.find('svg').attributes()
-    const viewBox = attrs.viewBox ?? attrs.viewbox
-    expect(viewBox).toMatch(/^0 0 \d+ \d+$/)
+
+    expect(wrapper.get('rect').attributes('fill')).toBe(invert ? foreground : background)
+    expect(wrapper.get('path').attributes('fill')).toBe(invert ? background : foreground)
   })
 
-  it('renders background rect', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue },
-    })
-    expect(wrapper.html()).toContain('fill="white"')
+  it('does not take encoding settings from a structurally compatible template', async () => {
+    const template = { foreground: 'navy', border: 0, maxVersion: 1 }
+    const wrapper = await mountSuspended(QRcode, { props: { value, template } })
+
+    expect(wrapper.emitted('encoded')).toEqual([[encode(value)]])
+    expect(wrapper.get('path').attributes('fill')).toBe('navy')
   })
 
-  it('renders foreground elements', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue },
+  it('renders the same template as core and preserves explicit false overrides', async () => {
+    const template = defineTemplate({
+      invert: true,
+      render: ({ body }) => `<title>Ticket</title>${body}`,
     })
-    expect(wrapper.html()).toContain('fill="black"')
+    const wrapper = await mountSuspended(QRcode, { props: { value, template } })
+
+    for (const invert of [true, false]) {
+      if (!invert) await wrapper.setProps({ invert })
+
+      const parsed = new DOMParser().parseFromString(
+        renderSVG(value, { template, invert }),
+        'text/html',
+      )
+
+      expect(wrapper.get('svg').element.innerHTML).toBe(parsed.querySelector('svg')?.innerHTML)
+    }
   })
 
-  it('applies custom width and height', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue, width: 200, height: 200 },
-    })
-    expect(wrapper.find('svg').attributes('width')).toBe('200')
-    expect(wrapper.find('svg').attributes('height')).toBe('200')
+  it('boosts by default and respects an explicit false prop', async () => {
+    const ticket = 'Ticket 720'
+
+    const wrapper = await mountSuspended(QRcode, { props: { value: ticket, ecc: 'L' } })
+
+    expect(wrapper.emitted('encoded')?.[0]).toEqual([encode(ticket, { ecc: 'Q', boostEcc: false })])
+
+    await wrapper.setProps({ boostEcc: false })
+
+    expect(wrapper.emitted('encoded')?.[1]).toEqual([encode(ticket, { ecc: 'L', boostEcc: false })])
   })
 
-  it('applies custom colors', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue, whiteColor: 'transparent', blackColor: '#FF00FF' },
-    })
-    expect(wrapper.html()).toContain('fill="transparent"')
-    expect(wrapper.html()).toContain('fill="#FF00FF"')
+  it('emits the matrix only when encoding changes', async () => {
+    const wrapper = await mountSuspended(QRcode, { props: { value } })
+
+    expect(wrapper.emitted('encoded')).toEqual([[encode(value)]])
+
+    await wrapper.setProps({ foreground: '#142756', variant: 'dots' })
+
+    expect(wrapper.html()).toContain('#142756')
+    expect(wrapper.findAll('path')).toHaveLength(3)
+    expect(wrapper.emitted('encoded')).toHaveLength(1)
+
+    await wrapper.setProps({ border: 2 })
+
+    expect(wrapper.emitted('encoded')).toEqual([[encode(value)], [encode(value, { border: 2 })]])
   })
 
-  it('applies variant prop', async () => {
-    const wrapperDefault = await mountSuspended(Qrcode, {
-      props: { value: testValue },
-    })
-    const wrapperDots = await mountSuspended(Qrcode, {
-      props: { value: testValue, variant: 'dots' },
-    })
-    expect(wrapperDefault.html()).not.toBe(wrapperDots.html())
-  })
-
-  it('applies invert prop', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue, invert: true },
-    })
-    const html = wrapper.html()
-    expect(html).toContain('fill="black"')
-    expect(html).toContain('fill="white"')
-  })
-
-  it('updates when value changes', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: 'hello' },
-    })
-    const html1 = wrapper.html()
+  it('updates when the value changes', async () => {
+    const wrapper = await mountSuspended(QRcode, { props: { value: 'hello' } })
+    const initial = wrapper.html()
 
     await wrapper.setProps({ value: 'world' })
-    const html2 = wrapper.html()
 
-    expect(html1).not.toBe(html2)
+    expect(wrapper.html()).not.toBe(initial)
+    expect(wrapper.emitted('encoded')?.[1]).toEqual([encode('world')])
   })
 
-  it('passes through additional attrs', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue },
+  it('passes additional attributes to the SVG', async () => {
+    const wrapper = await mountSuspended(QRcode, {
+      props: { value },
       attrs: { class: 'my-qrcode', id: 'test-qr' },
     })
-    expect(wrapper.find('svg').attributes('class')).toContain('my-qrcode')
-    expect(wrapper.find('svg').attributes('id')).toBe('test-qr')
-  })
 
-  it('emits encoded event', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue },
-    })
-    expect(wrapper.emitted('encoded')).toBeTruthy()
-    const emittedData = wrapper.emitted('encoded')![0]![0] as any
-    expect(emittedData).toHaveProperty('size')
-    expect(emittedData).toHaveProperty('data')
-  })
-
-  it('renders with preserveAspectRatio', async () => {
-    const wrapper = await mountSuspended(Qrcode, {
-      props: { value: testValue, preserveAspectRatio: 'xMidYMid meet' },
-    })
-    const attrs = wrapper.find('svg').attributes()
-    const par = attrs.preserveAspectRatio ?? attrs.preserveaspectratio
-    expect(par).toBe('xMidYMid meet')
+    expect(wrapper.get('svg').classes()).toContain('my-qrcode')
+    expect(wrapper.get('svg').attributes('id')).toBe('test-qr')
   })
 
   describe('variant rendering', () => {
-    const variants = ['default', 'dots', 'rounded', 'pixelated', 'circle'] as const
+    it.each(SVG_VARIANTS)('renders with variant "%s"', async (variant) => {
+      const wrapper = await mountSuspended(QRcode, { props: { value, variant } })
 
-    for (const variant of variants) {
-      it(`renders with variant "${variant}"`, async () => {
-        const wrapper = await mountSuspended(Qrcode, {
-          props: { value: testValue, variant },
-        })
-        expect(wrapper.find('svg').exists()).toBe(true)
-        expect(wrapper.html()).toMatchSnapshot()
-      })
-    }
+      expect(wrapper.html()).toMatchSnapshot()
+    })
   })
 })

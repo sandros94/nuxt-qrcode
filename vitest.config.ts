@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vitest/config'
+
 import { defineVitestProject } from '@nuxt/test-utils/config'
+import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
@@ -9,12 +10,11 @@ export default defineConfig({
     projects: [
       {
         extends: true,
+        resolve: { alias: { '#qrcode': fileURLToPath(new URL('src/runtime/', import.meta.url)) } },
         test: {
           name: 'unit',
           testTimeout: 1000,
-          include: [
-            'test/unit/**/*.{test,spec}.ts',
-          ],
+          include: ['test/unit/**/*.{test,spec}.ts'],
           environment: 'node',
         },
       },

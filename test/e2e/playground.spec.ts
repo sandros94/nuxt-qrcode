@@ -1,58 +1,72 @@
+import { randomUUID } from 'node:crypto'
+import { rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, it, expect } from 'vitest'
+
 import { $fetch, setup } from '@nuxt/test-utils/e2e'
+import { afterAll, describe, expect, it } from 'vitest'
+
+import { renderSVG, SVG_VARIANTS, toDataURL } from '../../src/runtime/core'
 
 describe('playground e2e', async () => {
+  // Keep the shared production server outside the workspace so missing dependencies can't resolve from it.
+  const dir = join(tmpdir(), `nuxt-qrcode-${randomUUID()}`)
+  afterAll(() => rm(dir, { recursive: true, force: true }))
   await setup({
-    rootDir: fileURLToPath(new URL('../../playground', import.meta.url)),
+    rootDir: fileURLToPath(new URL('../../playgrounds/basic', import.meta.url)),
+    dev: false,
+    nuxtConfig: { nitro: { output: { dir } } },
+  })
+
+  it('renders a book barcode with the server writer', async () => {
+    const svg = await $fetch<string>('/api/book.svg', { responseType: 'text' })
+    const html = await $fetch<string>('/book')
+
+    expect(svg).toMatch(/^<svg .*<path .*<\/svg>$/s)
+    expect(html).toContain(`src="data:image/svg+xml;base64,${btoa(svg)}"`)
   })
 
   describe('POST /api/generate', () => {
-    it('returns svg base64 for valid data', async () => {
-      const data = await $fetch('/api/generate', {
-        method: 'POST',
-        body: { data: 'https://example.com' },
+    it.each(['https://example.com', ' test '])('returns a pixelated SVG for %j', async (data) => {
+      const image = await $fetch('/api/generate', { method: 'POST', body: { data } })
+
+      expect(image).toBe(toDataURL(renderSVG(data, { variant: 'pixelated' })))
+    })
+
+    it.each([{}, { data: '   ' }, { data: 1 }])('rejects %j with 400', async (body) => {
+      await expect($fetch('/api/generate', { method: 'POST', body })).rejects.toMatchObject({
+        statusCode: 400,
       })
-      expect(data).toContain('data:image/svg+xml;base64,')
-    })
-
-    it('returns valid base64 that decodes to svg', async () => {
-      const data = await $fetch('/api/generate', {
-        method: 'POST',
-        body: { data: 'test' },
-      }) as string
-      const base64 = data.replace('data:image/svg+xml;base64,', '')
-      const decoded = atob(base64)
-      expect(decoded).toContain('<svg')
-      expect(decoded).toContain('</svg>')
-    })
-
-    it('rejects missing data with 400', async () => {
-      const error = await $fetch('/api/generate', {
-        method: 'POST',
-        body: {},
-      }).catch((e: any) => e)
-      expect((error as any)?.statusCode).toBe(400)
-    })
-
-    it('rejects empty string data with 400', async () => {
-      const error = await $fetch('/api/generate', {
-        method: 'POST',
-        body: { data: '   ' },
-      }).catch((e: any) => e)
-      expect((error as any)?.statusCode).toBe(400)
     })
   })
 
   describe('page rendering', () => {
-    it('GET / renders index page', async () => {
-      const html = await $fetch('/')
-      expect(html).toContain('</html>')
+    it('links to both scanners from the index', async () => {
+      const html = await $fetch<string>('/')
+
+      expect(html).toContain('href="/quick"')
+      expect(html).toContain('href="/full"')
     })
 
-    it('GET /generate renders page with svg', async () => {
-      const html = await $fetch('/generate')
+    it.each(['/quick', '/full'])(
+      'renders the camera preview on %s without starting a stream',
+      async (route) => {
+        const html = await $fetch<string>(route)
+
+        expect(html).toContain('<video')
+        expect(html).toContain('playsinline')
+      },
+    )
+
+    it('renders a QR code and offers every variant', async () => {
+      const html = await $fetch<string>('/generate')
+
       expect(html).toContain('<svg')
+
+      for (const variant of SVG_VARIANTS) {
+        expect(html).toContain(`<option value="${variant}"`)
+      }
     })
   })
 })

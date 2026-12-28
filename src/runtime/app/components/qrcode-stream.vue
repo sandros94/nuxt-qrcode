@@ -1,61 +1,213 @@
-<script lang="ts">
-import type {
-  QrcodeStreamProps as _QrcodeStreamProps,
-  EmittedError,
-} from 'vue-qrcode-reader'
-import { QrcodeStream } from 'vue-qrcode-reader'
-import type { VNode } from 'vue'
+<script setup lang="ts">
+// Ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
+import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
+import {
+  onActivated,
+  onDeactivated,
+  onMounted,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  type VNode,
+  watch,
+} from 'vue'
 
-import { ClientOnly } from '#components'
-import { computed, useRuntimeConfig } from '#imports'
-import type { BarcodeFormat, DetectedBarcode } from '../../types'
+import { QRcodeReaderError } from '../../errors'
+import { type CameraCapabilities, startCamera } from '../reader/_camera'
+import { toReaderError } from '../reader/_errors'
+import { useReaderFormats } from '../reader/_formats'
+import { scan, type Track } from '../reader/_scanner'
 
-export interface QrcodeStreamProps extends Omit<_QrcodeStreamProps, 'formats'> {
-  formats?: BarcodeFormat[]
+export interface QRcodeStreamProps {
+  /** Camera constraints. Defaults to the rear camera. */
+  constraints?: MediaTrackConstraints
+  /** Scan the centered preview crop (default) or the full camera frame. */
+  scanArea?: 'preview' | 'frame'
+  formats?: readonly BarcodeFormat[]
+  /** Freeze the last frame and release the camera until scanning resumes. */
+  paused?: boolean
+  /** Turn on the torch when supported by the camera. */
+  torch?: boolean
+  /** Draw on the overlay in display coordinates. Tracking increases the scan rate. */
+  track?: Track
 }
 
-export interface QrcodeStreamSlots {
+export interface QRcodeStreamSlots {
   default?: (props: {}) => VNode[]
   fallback?: () => VNode[]
 }
 
-export interface QrcodeStreamEmits {
+export interface QRcodeStreamEmits {
   'detect': [detectedCodes: DetectedBarcode[]]
-  'camera-on': [capabilities: Partial<MediaTrackCapabilities>]
+  'camera-on': [capabilities: CameraCapabilities]
   'camera-off': []
-  'error': [error: EmittedError]
+  'error': [error: QRcodeReaderError]
 }
-</script>
 
-<script setup lang="ts">
-defineOptions({ inheritAttrs: false })
+const props = withDefaults(defineProps<QRcodeStreamProps>(), {
+  constraints: () => ({ facingMode: 'environment' }),
+  paused: false,
+  torch: false,
+})
+const emit = defineEmits<QRcodeStreamEmits>()
+defineSlots<QRcodeStreamSlots>()
 
-const props = defineProps<QrcodeStreamProps>()
-const emits = defineEmits<QrcodeStreamEmits>()
-defineSlots<QrcodeStreamSlots>()
+const formats = useReaderFormats(props)
+const video = useTemplateRef<HTMLVideoElement>('video')
+const pauseFrame = useTemplateRef<HTMLCanvasElement>('pauseFrame')
+const trackingLayer = useTemplateRef<HTMLCanvasElement>('trackingLayer')
+const camera = shallowRef<AbortController>()
+const isActive = ref(false)
 
-const resolvedFormats = computed(() =>
-  (props.formats || useRuntimeConfig().public.qrcode.reader.formats) as any,
+onMounted(() => {
+  isActive.value = true
+})
+onActivated(() => {
+  isActive.value = true
+})
+onDeactivated(() => {
+  isActive.value = false
+})
+
+// Snapshot nested constraints so equivalent inline props don't reopen the camera.
+watch(
+  [isActive, () => props.paused, () => JSON.stringify(props.constraints), () => props.torch],
+  async ([active, paused], _, onCleanup) => {
+    if (!active || paused) return
+
+    const player = video.value
+    const still = pauseFrame.value
+    if (!player || !still) return
+
+    const controller = new AbortController()
+    const { signal } = controller
+
+    function stop() {
+      controller.abort()
+    }
+
+    onCleanup(() => {
+      try {
+        if (props.paused && camera.value === controller && player.readyState >= 2) {
+          still.width = player.videoWidth
+          still.height = player.videoHeight
+          const context = still.getContext('2d')
+          if (!context) throw new Error('Enable 2D canvas support to display the paused frame.')
+          context.drawImage(player, 0, 0)
+        }
+      } catch (cause) {
+        emit('error', toReaderError(cause, 'PREVIEW_FAILED'))
+      } finally {
+        stop()
+      }
+    })
+
+    try {
+      const capabilities = await startCamera(player, {
+        constraints: props.constraints,
+        torch: props.torch,
+        signal,
+        onEnded() {
+          stop()
+          emit('error', new QRcodeReaderError('CAMERA_UNAVAILABLE'))
+        },
+      })
+      if (signal.aborted) return
+
+      still.width = 0
+      signal.addEventListener(
+        'abort',
+        () => {
+          camera.value = undefined
+          emit('camera-off')
+        },
+        { once: true },
+      )
+      camera.value = controller
+      emit('camera-on', capabilities)
+    } catch (cause) {
+      if (signal.aborted) return
+      stop()
+      emit('error', toReaderError(cause, 'CAMERA_UNAVAILABLE'))
+    }
+  },
 )
+
+watch(camera, (controller, _, onCleanup) => {
+  const canvas = trackingLayer.value
+  if (!canvas) return
+
+  canvas.width = 0
+  if (!controller || !video.value) return
+
+  onCleanup(
+    scan(video.value, {
+      get formats() {
+        return formats.value
+      },
+      get scanArea() {
+        return props.scanArea
+      },
+      canvas,
+      get track() {
+        return props.track
+      },
+      onDetect: (codes) => emit('detect', codes),
+      onError(error) {
+        controller.abort()
+        emit('error', error)
+      },
+    }),
+  )
+})
+
+watch([() => props.track, () => props.scanArea], () => {
+  if (trackingLayer.value) trackingLayer.value.width = 0
+})
 </script>
 
 <template>
-  <ClientOnly>
-    <template #fallback>
-      <slot name="fallback" />
-    </template>
-
-    <QrcodeStream
-      v-bind="{ ...$attrs, ...$props }"
-      :formats="resolvedFormats"
-      @detect="br => emits('detect', br)"
-      @camera-on="cap => emits('camera-on', cap)"
-      @camera-off="() => emits('camera-off')"
-      @error="err => emits('error', err)"
-    >
-      <template #default="sProps">
-        <slot v-bind="sProps" />
-      </template>
-    </QrcodeStream>
-  </ClientOnly>
+  <div class="qrcode-stream">
+    <video
+      ref="video"
+      :class="{ inactive: !camera }"
+      aria-label="Barcode scanner camera preview"
+      autoplay
+      muted
+      playsinline
+    />
+    <canvas v-show="!camera" ref="pauseFrame" aria-hidden="true" />
+    <canvas ref="trackingLayer" class="overlay" aria-hidden="true" />
+    <div class="overlay">
+      <slot v-if="!isActive && $slots.fallback" name="fallback" />
+      <slot v-else />
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.qrcode-stream {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.qrcode-stream > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.overlay,
+.inactive {
+  position: absolute;
+  inset: 0;
+}
+
+/* WebKit can fail to play video attached while display is none. */
+.inactive {
+  visibility: hidden;
+}
+</style>

@@ -1,193 +1,109 @@
 # Nuxt QRCode
 
-[![npm version][npm-version-src]][npm-version-href]
-[![npm downloads][npm-downloads-src]][npm-downloads-href]
-[![License][license-src]][license-href]
-[![Nuxt][nuxt-src]][nuxt-href]
+Generate QR codes and barcodes on the server or in the browser. Scan images and camera frames locally. Use the Nuxt module, import Vue components in Vite, or work directly with the framework-independent APIs.
 
-Nuxt QRCode is a module to provide easy support in reading and creating [QR Codes](https://en.wikipedia.org/wiki/QR_code).
-
-### Current Roadmap
-
-The following are the features that I'm currently working on and plan to release in the upcoming days/weeks
-
-- Read QRCodes
-  - [x] provide upstream components from [vue-qrcode-reader](https://github.com/gruhn/vue-qrcode-reader)
-  - [x] composable full of utils to go along with the upstream components (client-only)
-  - [x] provide custom Nuxt component to wrap upstream components with opinionated logic
-- Generate QRCodes
-  - [x] provide upstream from [unjs/uqr](https://github.com/unjs/uqr)
-  - [x] composable full of utils to generate qrcodes
-    - [x] server util (with base64 image support)
-    - [x] client util (with base64 image support)
-  - [x] provide custom Nuxt component to render QR Codes
-    - [x] svg
-    - [ ] png
-
-- [✨ &nbsp;Release Notes](/CHANGELOG.md)
-<!-- - [🏀 Online playground](https://stackblitz.com/github/your-org/nuxt-qrcode?file=playground%2Fapp.vue) -->
-- [📖 &nbsp;Documentation](https://qrcode.s94.dev)
-
-## Features
-
-- ✨ &nbsp;Ease of use
-- 🔋 &nbsp;Battery included (opinioneted components)
-- 🧩 &nbsp;Extensible (upstream components + utility functions from this module)
-- 📷 &nbsp;Read QR Codes
-- 📝 &nbsp;Create QR Codes
-- 📘 &nbsp;Typescript support
-
-## Quick Setup
-
-1. Add `nuxt-qrcode` dependency to your project
+[Documentation](https://qrcode.s94.dev) · [Release notes](CHANGELOG.md)
 
 ```bash
-# Using pnpm
-pnpm add -D nuxt-qrcode
-
-# Using yarn
-yarn add --dev nuxt-qrcode
-
-# Using npm
-npm install --save-dev nuxt-qrcode
+pnpm add nuxt-qrcode
 ```
 
-2. Add `nuxt-qrcode` to the `modules` section of `nuxt.config.ts`
+## Nuxt
 
-```js
-export default defineNuxtConfig({
-  modules: [
-    'nuxt-qrcode'
-  ]
-})
-```
-
-That's it! You can now use Nuxt QRCode in your Nuxt app ✨
-
-## How to use it
-
-### Customize defaults
-
-You can set default options within your `nuxt.config.ts`
-
-#### `Qrcode` and `useQrcode`
-
-You can customize things like:
-- default variant style
-- radius (`0` is none, `1` is full)
-- and css color for black and white pixels
+The module requires Nuxt 4.6 or newer and supports Nitro 2 and 3.
 
 ```ts
+// nuxt.config.ts
 export default defineNuxtConfig({
   modules: ['nuxt-qrcode'],
-
-  qrcode: {
-    options: {
-      variant: 'pixelated',
-      // OR
-      variant: {
-        inner: 'circle',
-        marker: 'rounded',
-        pixel: 'rounded',
-      },
-      radius: 1,
-      blackColor: 'currentColor', // 'var(--ui-text-highlighted)' if you are using `@nuxt/ui` v3
-      whiteColor: 'transparent',  // 'var(--ui-bg)'
-    },
-  },
 })
 ```
 
-### Use the components
-
-#### `Qrcode`
-
-The `Qrcode` component only requires a `value` prop to work
-
 ```vue
-<template>
-  <div>
-    <Qrcode
-      value="My string to encode"
-      variant="pixelated"
-    />
-  </div>
-</template>
-```
-
-But it also accepts all the same props available at `qrcode.options` in your `nuxt.config.ts`.
-
-#### `QrcodeStream`
-
-Ready to use component to capture and decode a live feed from the device's camera. As simple as:
-
-```vue
-<template>
-  <div>
-    <QrcodeStream
-      @error="onError"
-      @detect="onDetect"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import type { DetectedBarcode } from 'nuxt-qrcode'
+import { toDataURL } from 'nuxt-qrcode/core'
 
-function onDetect(detectedCodes: DetectedBarcode[]) {
-  // do something with decoded qrcodes `DetectedBarcode['rawValue']
-}
-
-function onError(err: Error) {
-  // do something on stream error
-}
+const ticket = ref('Ticket 720')
+const svg = useQRcode(ticket)
 </script>
+
+<template>
+  <QRcode :value="ticket" width="240" />
+  <a :href="toDataURL(svg)" download="ticket.svg">Download ticket</a>
+  <QRcodeCapture @detect="(codes) => (ticket = codes[0]?.rawValue ?? ticket)" />
+</template>
 ```
 
-#### `QrcodeCaptrue` and `QrcodeDropZone`
+In Vue, `useQRcode(data, options)` returns a readonly ref. In a Nuxt server route, it returns a string. Both use the same renderer and module defaults.
 
-Follow the documentation on [`qrcode.s94.dev`](https://qrcode.s94.dev) to learn how to use these components.
+## Vite and other runtimes
+
+Use `nuxt-qrcode/core` without a plugin, Vue or a DOM. Export a template from your package and pass it directly to the renderer, composable or `QRcode` component.
+
+```ts
+import { defineTemplate, encode, renderSVG } from 'nuxt-qrcode/core'
+
+export const ticket = defineTemplate({
+  foreground: '#142756',
+  variant: { pixel: 'rounded', marker: 'default' },
+})
+
+const matrix = encode('Ticket 720')
+const svg = renderSVG(matrix, { template: ticket })
+```
+
+QR codes default to error correction level `M` or stronger if the same grid can hold it. To use an [exact level](docs/content/4.reference/2.core.md#encoding-options), pass `{ ecc: 'M', boostEcc: false }`.
+
+For Vue 3.5, add `qrcode()` from `nuxt-qrcode/vite` alongside `@vitejs/plugin-vue`. Import components and composables explicitly from `nuxt-qrcode/vue`. See [Vite setup](docs/content/2.recipes/4.vite.md) and [template options](docs/content/1.guide/6.templates.md).
+
+## Writing barcodes
+
+Use `nuxt-qrcode/writer` for ISBN, EAN-8, EAN-13, UPC-A, UPC-E and Code 128. It loads a separate local WebAssembly asset on the first write. QR generation stays synchronous and needs no WebAssembly.
+
+```ts
+import { writeBarcode } from 'nuxt-qrcode/writer'
+
+const svg = await writeBarcode('9780306406157', { format: 'isbn' })
+```
+
+Pass a string including the check digit. See [barcode formats and options](docs/content/4.reference/5.writer.md).
+
+## Reading codes
+
+- `QRcodeCapture` reads files. `QRcodeDropZone` accepts dropped images and keyboard selection.
+- `QRcodeStream` renders its preview during SSR. It requests camera access after mounting on HTTPS or localhost. Set `paused` to release the camera.
+- `createDetector(formats)` from `nuxt-qrcode/reader` reads images without Vue. It uses the browser's native detector when supported and loads a local WebAssembly fallback as needed.
+
+Listen for `detect` and `error` on all three components. Treat decoded text as untrusted input.
+
+## Handling errors
+
+Import `QRcodeEncodeError`, `QRcodeReaderError` and `BarcodeWriterError` from `nuxt-qrcode/errors` to [handle failures by code](docs/content/1.guide/7.errors.md) without adding WebAssembly assets to your build. Each feature also exports its own error class.
 
 ## Development
 
+Use Node.js 24.17 or newer and the pnpm version pinned in `package.json`.
+
 ```bash
-# Install dependencies
 pnpm install
-
-# Generate type stubs
-pnpm run dev:prepare
-
-# Develop with the playground
-pnpm run dev
-
-# Build the playground
-pnpm run dev:build
-
-# Run Lint
-pnpm run lint
-
-# Run Vitest
-pnpm run test
-pnpm run test:watch
-
-# Release new version
-pnpm run release
+pnpm dev:prepare
+pnpm dev          # Nuxt playground
+pnpm dev:vite     # Vite playground
+pnpm docs         # Documentation site
 ```
+
+Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm prepack`. For the browser suite, run `pnpm exec playwright install chromium` once and then `pnpm test:browser`. Run `pnpm dev:prepare` again after packing to restore source links.
+
+## Credits
+
+Thanks to Niklas Gruhn and the contributors to [vue-qrcode-reader](https://github.com/gruhn/vue-qrcode-reader). Version 5.7.3 was the starting point for our reader components. We now develop them independently, prioritizing server-side rendering and a typed Vue API over keeping the two implementations in sync.
+
+`vue-qrcode-reader`: Copyright (c) 2017 Niklas Gruhn.
 
 ## License
 
-Published under the [MIT](/LICENSE) license.
+<!-- automd:contributors license=MIT -->
 
+Published under the [MIT](https://github.com/sandros94/nuxt-qrcode/blob/main/LICENSE) license. Made by [community](https://github.com/sandros94/nuxt-qrcode/graphs/contributors) 💛 <br><br> <a href="https://github.com/sandros94/nuxt-qrcode/graphs/contributors"> <img src="https://contrib.rocks/image?repo=sandros94/nuxt-qrcode" /> </a>
 
-<!-- Badges -->
-[npm-version-src]: https://img.shields.io/npm/v/nuxt-qrcode/latest.svg?style=flat&colorA=020420&colorB=00DC82
-[npm-version-href]: https://npmjs.com/package/nuxt-qrcode
-
-[npm-downloads-src]: https://img.shields.io/npm/dm/nuxt-qrcode.svg?style=flat&colorA=020420&colorB=00DC82
-[npm-downloads-href]: https://npm.chart.dev/nuxt-qrcode
-
-[license-src]: https://img.shields.io/npm/l/nuxt-qrcode.svg?style=flat&colorA=020420&colorB=00DC82
-[license-href]: https://npmjs.com/package/nuxt-qrcode
-
-[nuxt-src]: https://img.shields.io/badge/Nuxt-020420?logo=nuxt.js
-[nuxt-href]: https://nuxt.com
+<!-- /automd -->

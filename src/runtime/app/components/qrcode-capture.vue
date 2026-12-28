@@ -1,35 +1,31 @@
-<script lang="ts">
-import type {
-  QrcodeCaptureProps as _QrcodeCaptureProps,
-} from 'vue-qrcode-reader'
-import type { BarcodeFormat, DetectedBarcode } from '../../types'
-import { QrcodeCapture } from 'vue-qrcode-reader'
-import { computed, useRuntimeConfig } from '#imports'
-
-export interface QrcodeCaptureProps extends Omit<_QrcodeCaptureProps, 'formats'> {
-  formats?: BarcodeFormat[]
-}
-
-export interface QrcodeCaptureEmits {
-  detect: [detectedCodes: DetectedBarcode[]]
-}
-</script>
-
 <script setup lang="ts">
-defineOptions({ inheritAttrs: false })
+// Ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
+import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
 
-const props = defineProps<QrcodeCaptureProps>()
-const emit = defineEmits<QrcodeCaptureEmits>()
+import type { QRcodeReaderError } from '../../errors'
+import { useImageReader } from '../reader/_images'
 
-const resolvedFormats = computed(() =>
-  (props.formats || useRuntimeConfig().public.qrcode.reader.formats) as any,
-)
+export interface QRcodeCaptureProps {
+  formats?: readonly BarcodeFormat[]
+}
+
+export interface QRcodeCaptureEmits {
+  detect: [detectedCodes: DetectedBarcode[]]
+  error: [error: QRcodeReaderError]
+}
+
+const props = defineProps<QRcodeCaptureProps>()
+const emit = defineEmits<QRcodeCaptureEmits>()
+const { onChange } = useImageReader(props, emit)
 </script>
 
 <template>
-  <QrcodeCapture
-    v-bind="{ ...$props, ...$attrs }"
-    :formats="resolvedFormats"
-    @detect="(codes: DetectedBarcode[]) => emit('detect', codes)"
+  <input
+    type="file"
+    name="image"
+    aria-label="Choose images to scan for barcodes"
+    accept="image/*"
+    multiple
+    @change="onChange"
   />
 </template>

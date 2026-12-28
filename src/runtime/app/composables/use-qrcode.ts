@@ -1,70 +1,37 @@
-/* eslint-disable @typescript-eslint/no-unsafe-function-type */
 import type { QrCodeGenerateData } from 'uqr'
-import { defu } from 'defu'
+import { type Ref, type MaybeRefOrGetter, type MaybeRef, proxyRefs, toValue } from 'vue'
 
-import type { RenderSVGOptions } from '#qrcode/utils/qrcode/svg/render'
-import { renderSVG, renderSVGBase64 } from '#qrcode/utils/qrcode/svg/render'
+import { type QRcodeOptions, renderSVG } from '../../core/svg/render'
+import { computedResult, useMatrix } from '../encoding'
 
-import type { MaybeRefOrGetter, Ref } from '#imports'
-import { reactive, toRef, computed, useRuntimeConfig } from '#imports'
+type ReactiveParts<T> = T extends object ? { [P in keyof T]: MaybeRef<T[P]> } : T
 
-type ComputedOptions<T extends Record<string, any>> = {
-  [K in keyof T]: T[K] extends Function ? T[K] : ComputedOptions<T[K]> | Ref<T[K]> | T[K]
+export type UseQRcodeOptions = {
+  [K in keyof QRcodeOptions]: MaybeRef<
+    K extends 'variant' | 'radius' ? ReactiveParts<QRcodeOptions[K]> : QRcodeOptions[K]
+  >
 }
 
-export function useQrcode(
+/** React to changes in the payload, options, or individual option refs. */
+export function useQRcode(
   data: MaybeRefOrGetter<QrCodeGenerateData>,
-  options: ComputedOptions<RenderSVGOptions> & {
-    toBase64?: boolean
-  } = {},
-) {
-  const {
-    variant,
-    radius,
-    pixelPadding,
-    blackColor,
-    whiteColor,
-    boostEcc,
-    border,
-    ecc,
-    invert,
-    maskPattern,
-    maxVersion,
-    minVersion,
-    onEncoded,
-    pixelSize,
-    toBase64 = false,
-  } = options
-  const src = toRef(data)
-
-  const _options = reactive({
-    variant,
-    radius,
-    pixelPadding,
-    blackColor,
-    whiteColor,
-    boostEcc,
-    border,
-    ecc,
-    invert,
-    maskPattern,
-    maxVersion,
-    minVersion,
-    onEncoded,
-    pixelSize,
+  options: MaybeRefOrGetter<UseQRcodeOptions> = {},
+): Readonly<Ref<string>> {
+  const { matrix, style } = useMatrix(() => toValue(data), {
+    options: () => {
+      const { variant, radius, ...rest } = proxyRefs({ ...toValue(options) })
+      return {
+        ...rest,
+        variant: typeof variant === 'object' ? proxyRefs({ ...variant }) : variant,
+        radius: typeof radius === 'object' ? proxyRefs({ ...radius }) : radius,
+      }
+    },
   })
 
-  const opts = computed(() => defu(
-    _options,
-    useRuntimeConfig().public.qrcode.options,
-  ) as RenderSVGOptions)
+  return computedResult(() => renderSVG(matrix.value, style.value))
+}
 
-  return computed(() => {
-    if (toBase64) {
-      return renderSVGBase64(src.value, opts.value)
-    }
-    else {
-      return renderSVG(src.value, opts.value)
-    }
-  })
+export {
+  /** @deprecated Use useQRcode instead. */
+  useQRcode as useQrcode,
 }

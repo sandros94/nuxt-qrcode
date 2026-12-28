@@ -1,5 +1,6 @@
 {
-  // https://nuxt.com/docs/guide/concepts/typescript
   "extends": "./.nuxt/tsconfig.json",
-  "exclude": ["docs", "dist", "playground", "node_modules"]
+  "compilerOptions": { "noEmit": true, "erasableSyntaxOnly": true },
+  "include": [".nuxt/nuxt.d.ts", "src/**/*.ts", "src/**/*.vue", "test/**/*.ts", "*.ts"],
+  "exclude": ["dist", "docs", "playgrounds", "node_modules", "src/runtime/server"]
 }

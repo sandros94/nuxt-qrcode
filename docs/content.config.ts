@@ -1,30 +1,12 @@
-import { defineContentConfig, defineCollection, z } from '@nuxt/content'
+import { defineCollection, defineContentConfig, z } from '@nuxt/content'
 import { defineSitemapSchema } from '@nuxtjs/sitemap/content'
 
 export default defineContentConfig({
   collections: {
-    landing: defineCollection({
-      type: 'page',
-      source: 'index.md',
-      schema: z.object({
-        sitemap: defineSitemapSchema(),
-      }),
-    }),
     docs: defineCollection({
       type: 'page',
-      source: {
-        include: '**',
-        exclude: ['index.md'],
-      },
-      schema: z.object({
-        links: z.array(z.object({
-          label: z.string(),
-          icon: z.string(),
-          to: z.string(),
-          target: z.string().optional(),
-        })).optional(),
-        sitemap: defineSitemapSchema(),
-      }),
+      source: '**',
+      schema: z.object({ sitemap: defineSitemapSchema() }),
     }),
   },
 })

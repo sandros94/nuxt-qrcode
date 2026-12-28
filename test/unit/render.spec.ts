@@ -1,190 +1,152 @@
-import { describe, it, expect } from 'vitest'
-import { renderSVG, renderSVGBase64, renderSVGBody } from '../../src/runtime/utils/qrcode/svg/render'
-import type { SVGVariant } from '../../src/runtime/utils/qrcode/svg/render'
-import { encode } from 'uqr'
+import { encode as encodeMatrix } from 'uqr'
+import { describe, expect, it } from 'vitest'
 
-const testData = 'https://github.com/sandros94/nuxt-qrcode'
-const shortData = 'TEST'
+import { encode, renderSVG, SVG_VARIANTS, type SVGStyle } from '../../src/runtime/core'
+
+const payload = 'https://github.com/sandros94/nuxt-qrcode'
+
+describe('encode', () => {
+  it('defaults to a four-module quiet zone on every side', () => {
+    expect(encode('TEST')).toEqual(encodeMatrix('TEST', { border: 4, ecc: 'H' }))
+  })
+
+  it('selects the smallest version for M even when L would fit a smaller version', () => {
+    const url = 'https://nuxt.com'
+
+    expect(encode(url).version).toBe(2)
+    expect(encode(url, { ecc: 'L', maxVersion: 1 }).version).toBe(1)
+    expect(() => encode(url, { maxVersion: 1 })).toThrow(RangeError)
+  })
+
+  it('boosts to the strongest level that fits without increasing the version', () => {
+    const ticket = 'Ticket 720'
+    const expected = encodeMatrix(ticket, { border: 4, ecc: 'Q', boostEcc: false })
+
+    expect(encode(ticket)).toEqual(expected)
+    expect(encode(ticket, { ecc: 'L' })).toEqual(expected)
+    expect(encode(ticket, { ecc: 'H' }).version).toBeGreaterThan(expected.version)
+  })
+
+  it('uses exactly M or the specified level when boosting is off', () => {
+    const options = { border: 4, boostEcc: false }
+
+    expect(encode('TEST', { boostEcc: false })).toEqual(
+      encodeMatrix('TEST', { ...options, ecc: 'M' }),
+    )
+    expect(encode('TEST', { ecc: 'L', boostEcc: false })).toEqual(
+      encodeMatrix('TEST', { ...options, ecc: 'L' }),
+    )
+  })
+
+  it('rejects invalid border sizes even when requesting only the matrix', () => {
+    expect(encode('TEST', { border: 0 }).size).toBe(21)
+    expect(() => encode('TEST', { border: 0.5 })).toThrow(RangeError)
+  })
+})
 
 describe('renderSVG', () => {
-  it('generates valid svg string', () => {
-    const svg = renderSVG(testData)
-    expect(svg).toMatch(/^<svg/)
-    expect(svg).toMatch(/<\/svg>$/)
-    expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"')
-    expect(svg).toContain('viewBox="0 0')
-  })
+  it('renders a standalone SVG with the default background and foreground', () => {
+    const svg = renderSVG(payload)
 
-  it('contains background rect', () => {
-    const svg = renderSVG(testData)
+    expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox="0 0 /)
     expect(svg).toContain('<rect fill="white"')
-  })
-
-  it('contains pixel paths', () => {
-    const svg = renderSVG(testData)
     expect(svg).toContain('<path fill="black"')
+    expect(svg).toMatch(/<\/svg>$/)
   })
 
-  it('generates deterministic output', () => {
-    const svg1 = renderSVG(testData)
-    const svg2 = renderSVG(testData)
-    expect(svg1).toBe(svg2)
+  it('renders the same content consistently and distinguishes different payloads', () => {
+    const svg = renderSVG('hello')
+
+    expect(svg).toBe(renderSVG('hello'))
+    expect(svg).not.toBe(renderSVG('world'))
   })
 
-  it('produces different output for different data', () => {
-    const svg1 = renderSVG('hello')
-    const svg2 = renderSVG('world')
-    expect(svg1).not.toBe(svg2)
+  it('accepts numeric byte arrays', () => {
+    const bytes = [72, 101, 108, 108, 111]
+
+    expect(renderSVG(bytes)).toBe(renderSVG(encodeMatrix(bytes, { ecc: 'H', border: 4 })))
   })
 
-  it('applies custom pixel size', () => {
-    const svg = renderSVG(shortData, { pixelSize: 10 })
-    expect(svg).toContain('viewBox="0 0')
-    const defaultSvg = renderSVG(shortData)
-    expect(svg).not.toBe(defaultSvg)
+  it('applies dot padding exactly once', () => {
+    const svg = renderSVG('ticket', { variant: 'dots', pixelPadding: 0.4 })
+    const sides = Array.from(svg.matchAll(/width="([^"]+)"/g), (match) => Number(match[1])).slice(
+      1,
+      -3,
+    )
+
+    expect(sides.length).toBeGreaterThan(0)
+    expect(new Set(sides)).toEqual(new Set([0.6]))
   })
 
-  it('applies custom colors', () => {
-    const svg = renderSVG(testData, { whiteColor: 'transparent', blackColor: '#F0F' })
-    expect(svg).toContain('fill="transparent"')
-    expect(svg).toContain('fill="#F0F"')
-    expect(svg).not.toContain('fill="white"')
-    expect(svg).not.toContain('fill="black"')
+  it('keeps dots inside their cells at the maximum padding', () => {
+    expect(renderSVG('ticket', { variant: 'dots', pixelPadding: 1 })).not.toMatch(
+      /(?:width|height)="-/,
+    )
   })
 
-  it('applies invert option', () => {
-    const svg = renderSVG(testData, { invert: true })
-    expect(svg).toContain('<rect fill="black"')
-    expect(svg).toContain('fill="white"')
+  it('rejects invalid matrix dimensions before writing SVG attributes', () => {
+    const qr = encode('sample')
+    for (const size of [0, qr.size + 1, NaN]) {
+      expect(() => renderSVG({ ...qr, size })).toThrow(RangeError)
+    }
+    // @ts-expect-error Untyped callers can supply a string where SVG expects a number.
+    expect(() => renderSVG({ ...qr, size: String(qr.size) })).toThrow(RangeError)
   })
 
-  it('applies custom border', () => {
-    const svgDefault = renderSVG(shortData)
-    const svgBorder = renderSVG(shortData, { border: 5 })
-    expect(svgDefault).not.toBe(svgBorder)
+  it('keeps color values inside their SVG attributes', () => {
+    const svg = renderSVG('sample', { foreground: 'a"b&c', background: '<white>' })
+
+    expect(svg).toContain('fill="a&quot;b&amp;c"')
+    expect(svg).toContain('fill="&lt;white&gt;"')
+  })
+
+  it.each([-1, 0.1, 256])('rejects invalid border %s before encoding', (border) => {
+    expect(renderSVG('sample', { border: 0 })).toContain('<svg')
+    expect(() => renderSVG('sample', { border })).toThrow(RangeError)
   })
 
   describe('variants', () => {
-    const variants: SVGVariant[] = ['default', 'dots', 'rounded', 'pixelated', 'circle']
-
-    for (const variant of variants) {
-      it(`renders with variant "${variant}"`, () => {
-        const svg = renderSVG(testData, { variant })
-        expect(svg).toMatch(/^<svg/)
-        expect(svg).toMatch(/<\/svg>$/)
-        expect(svg).toMatchSnapshot()
-      })
-    }
+    it.each(SVG_VARIANTS)('renders with variant "%s"', (variant) => {
+      expect(renderSVG(payload, { variant })).toMatchSnapshot()
+    })
 
     it('renders with different pixel and marker variants', () => {
-      const svg = renderSVG(testData, {
-        variant: { pixel: 'dots', marker: 'rounded', inner: 'circle' },
-      })
-      expect(svg).toMatch(/^<svg/)
-      expect(svg).toMatchSnapshot()
+      const variant = { pixel: 'dots', marker: 'rounded', inner: 'circle' } as const
+
+      expect(renderSVG(payload, { variant })).toMatchSnapshot()
     })
   })
 
   describe('radius options', () => {
-    it('applies single number radius', () => {
-      const svg = renderSVG(testData, { radius: 0.8 })
-      expect(svg).toMatch(/^<svg/)
-      expect(svg).toMatchSnapshot()
-    })
-
-    it('applies per-part radius', () => {
-      const svg = renderSVG(testData, {
-        radius: { pixel: 0.2, marker: 0.8, inner: 0.5 },
-      })
-      expect(svg).toMatch(/^<svg/)
-      expect(svg).toMatchSnapshot()
-    })
-
-    it('applies radius with variant', () => {
-      const svg = renderSVG(testData, {
-        variant: 'rounded',
-        radius: { pixel: 0.3, marker: 0.7 },
-      })
-      expect(svg).toMatchSnapshot()
+    it.each([
+      ['applies single number radius', { radius: 0.8 }],
+      ['applies per-part radius', { radius: { pixel: 0.2, marker: 0.8, inner: 0.5 } }],
+      ['applies radius with variant', { variant: 'rounded', radius: { pixel: 0.3, marker: 0.7 } }],
+    ] satisfies [string, SVGStyle][])('%s', (_, style) => {
+      expect(renderSVG(payload, style)).toMatchSnapshot()
     })
   })
 
-  describe('ecc options', () => {
-    it('respects ecc level L', () => {
-      const svg = renderSVG(testData, { ecc: 'L' })
-      expect(svg).toMatch(/^<svg/)
+  it.each(['L', 'H'] as const)('uses the requested exact ECC level %s', (ecc) => {
+    const options = { ecc, boostEcc: false, border: 4 }
+
+    expect(renderSVG(payload, options)).toBe(renderSVG(encodeMatrix(payload, options)))
+  })
+
+  it('produces different output for different ECC levels', () => {
+    expect(renderSVG(payload, { ecc: 'L' })).not.toBe(renderSVG(payload, { ecc: 'H' }))
+  })
+
+  describe('with a matrix', () => {
+    it.each([0, 1, 4, 9])('preserves a %i-module quiet zone and the chosen ECC', (border) => {
+      const matrix = encode(payload, { border, ecc: 'H' })
+      const style = { variant: 'dots', radius: 0.8 } as const
+
+      const svg = renderSVG(matrix, style)
+
+      expect(svg).toBe(renderSVG(payload, { ...style, border, ecc: 'H' }))
+      expect(svg).toContain(`viewBox="0 0 ${matrix.size} ${matrix.size}"`)
+      expect(svg).not.toBe(renderSVG(matrix))
     })
-
-    it('respects ecc level H', () => {
-      const svg = renderSVG(testData, { ecc: 'H' })
-      expect(svg).toMatch(/^<svg/)
-    })
-
-    it('produces different output for different ecc levels', () => {
-      const svgL = renderSVG(testData, { ecc: 'L' })
-      const svgH = renderSVG(testData, { ecc: 'H' })
-      expect(svgL).not.toBe(svgH)
-    })
-  })
-
-  it('handles numeric array data', () => {
-    const svg = renderSVG([72, 101, 108, 108, 111])
-    expect(svg).toMatch(/^<svg/)
-    expect(svg).toMatch(/<\/svg>$/)
-  })
-})
-
-describe('renderSVGBase64', () => {
-  it('returns a data URI', () => {
-    const result = renderSVGBase64(testData)
-    expect(result).toMatch(/^data:image\/svg\+xml;base64,/)
-  })
-
-  it('contains valid base64 after prefix', () => {
-    const result = renderSVGBase64(testData)
-    const base64 = result.replace('data:image/svg+xml;base64,', '')
-    expect(base64.length).toBeGreaterThan(0)
-    expect(() => atob(base64)).not.toThrow()
-  })
-
-  it('decodes back to valid svg', () => {
-    const result = renderSVGBase64(testData)
-    const base64 = result.replace('data:image/svg+xml;base64,', '')
-    const decoded = atob(base64)
-    expect(decoded).toContain('<svg')
-    expect(decoded).toContain('</svg>')
-  })
-
-  it('passes options through to renderSVG', () => {
-    const result = renderSVGBase64(testData, { variant: 'dots' })
-    const base64 = result.replace('data:image/svg+xml;base64,', '')
-    const decoded = atob(base64)
-    expect(decoded).toContain('rx=')
-  })
-})
-
-describe('renderSVGBody', () => {
-  it('returns svg body without wrapping svg tag', () => {
-    const result = encode(shortData, {})
-    const body = renderSVGBody(result)
-    expect(body).not.toContain('<svg')
-    expect(body).not.toContain('</svg>')
-    expect(body).toContain('<rect fill="white"')
-    expect(body).toContain('fill="black"')
-  })
-
-  it('uses correct dimensions from encode result', () => {
-    const result = encode(shortData, {})
-    const body = renderSVGBody(result, { pixelSize: 10 })
-    const expectedSize = result.size * 10
-    expect(body).toContain(`width="${expectedSize}"`)
-    expect(body).toContain(`height="${expectedSize}"`)
-  })
-
-  it('applies variant and radius', () => {
-    const result = encode(testData, {})
-    const bodyDefault = renderSVGBody(result)
-    const bodyDots = renderSVGBody(result, { variant: 'dots', radius: 0.8 })
-    expect(bodyDefault).not.toBe(bodyDots)
   })
 })
