@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createDetector, QRcodeReaderError } from '../../src/runtime/app/detector'
+import { createReader } from '../../src/runtime/app/reader/_detector'
 import { encode, QRcodeEncodeError, renderSVG } from '../../src/runtime/core'
 import * as errors from '../../src/runtime/errors'
 import { BarcodeWriterError, writeBarcode } from '../../src/runtime/writer'
@@ -89,6 +90,38 @@ describe('createDetector', () => {
       await expect(detector.detect(new Blob())).resolves.toEqual([])
     }
     expect(fallback.prepare).toHaveBeenCalledTimes(before)
+  })
+
+  it('never starts fallback work for an obsolete format query or rejected frame', async () => {
+    const query = Promise.withResolvers<string[]>()
+    const frame = Promise.withResolvers<never[]>()
+    vi.stubGlobal(
+      'BarcodeDetector',
+      class {
+        static getSupportedFormats = vi
+          .fn<() => Promise<string[]>>()
+          .mockReturnValueOnce(query.promise)
+          .mockResolvedValue(['qr_code'])
+        detect = () => frame.promise
+      },
+    )
+    try {
+      const discovery = new AbortController()
+      const obsolete = createReader(['qr_code'], discovery.signal)
+      discovery.abort()
+      query.resolve([])
+      await obsolete
+      const scanner = new AbortController()
+      const reader = await createReader(['qr_code'], scanner.signal)
+      const result = reader.detect(new Blob())
+      scanner.abort()
+      frame.reject(new TypeError('Unsupported image'))
+      await expect(result).resolves.toEqual([])
+      expect(fallback.prepare).not.toHaveBeenCalled()
+      expect(fallback.detect).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('distinguishes failed initialization from rejected images and empty matches', async () => {

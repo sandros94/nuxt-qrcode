@@ -183,13 +183,22 @@ describe('QRcodeStream', () => {
     wrapper.unmount()
   })
 
-  it('keeps scanning when formats are reordered or repeated', async () => {
+  it('keeps the detector when formats are reordered or repeated', async () => {
     vi.spyOn(camera, 'startCamera').mockResolvedValue({})
-    const scan = vi.spyOn(scanner, 'scan').mockReturnValue(() => {})
+    const supported = vi.fn<() => Promise<string[]>>(async () => ['qr_code', 'ean_13'])
+    vi.stubGlobal(
+      'BarcodeDetector',
+      class {
+        static getSupportedFormats = supported
+        async detect() {
+          return []
+        }
+      },
+    )
     const wrapper = mount(QRcodeStream, { props: { formats: ['qr_code', 'ean_13'] } })
     await flushPromises()
     await wrapper.setProps({ formats: ['ean_13', 'qr_code', 'qr_code'] })
-    expect(scan).toHaveBeenCalledOnce()
+    expect(supported).toHaveBeenCalledOnce()
     wrapper.unmount()
   })
 
@@ -228,6 +237,43 @@ describe('QRcodeStream', () => {
     expect(wrapper.emitted('error')).toBeUndefined()
     expect(wrapper.emitted('camera-off')).toBeUndefined()
     expect(start).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('discards obsolete native work without starting a fallback or piling up detections', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
+    vi.spyOn(camera, 'startCamera').mockResolvedValue({})
+    const pending = Promise.withResolvers<never[]>()
+    const codes = [{ format: 'code_128', rawValue: 'current' }]
+    const detect = vi
+      .fn<() => Promise<typeof codes>>()
+      .mockResolvedValue(codes)
+      .mockReturnValueOnce(pending.promise)
+    vi.stubGlobal(
+      'BarcodeDetector',
+      class {
+        static async getSupportedFormats() {
+          return ['qr_code', 'code_128']
+        }
+        detect = detect
+      },
+    )
+    const wrapper = mount(QRcodeStream)
+    Object.defineProperties(wrapper.get('video').element, {
+      readyState: { value: 2 },
+      currentTime: { get: () => performance.now() / 1000 },
+    })
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(550)
+    for (const formats of [['code_128'], ['qr_code'], ['code_128']] as const) {
+      await wrapper.setProps({ formats })
+      await vi.advanceTimersByTimeAsync(550)
+    }
+    expect(detect).toHaveBeenCalledOnce()
+    pending.reject(new Error('Obsolete frame'))
+    await vi.advanceTimersByTimeAsync(50)
+    expect(wrapper.emitted('detect')).toEqual([[[{ format: 'code_128', rawValue: 'current' }]]])
+    expect(wrapper.emitted('error')).toBeUndefined()
     wrapper.unmount()
   })
 

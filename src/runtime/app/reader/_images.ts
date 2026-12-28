@@ -3,7 +3,7 @@ import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from 'vue'
 
 import { QRcodeReaderError } from '../../errors'
-import { createDetector, type Detector } from '../detector'
+import { createReader, type Detector } from './_detector'
 import { toReaderError } from './_errors'
 import { useReaderFormats } from './_formats'
 
@@ -48,7 +48,7 @@ export function useImageReader(
         const source = typeof image === 'string' ? await readURL(image, { signal }) : image
         if (signal.aborted) return
 
-        detector ??= await createDetector(selectedFormats)
+        detector ??= await createReader(selectedFormats, signal)
         if (signal.aborted) return
 
         const codes = await detector.detect(source)

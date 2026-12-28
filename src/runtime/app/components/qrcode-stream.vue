@@ -131,16 +131,18 @@ watch(
   },
 )
 
-watch([camera, formats], ([controller, selectedFormats], _, onCleanup) => {
+watch(camera, (controller, _, onCleanup) => {
   const canvas = trackingLayer.value
   if (!canvas) return
 
   canvas.width = 0
-  if (!controller || !video.value || !selectedFormats.length) return
+  if (!controller || !video.value) return
 
   onCleanup(
     scan(video.value, {
-      formats: selectedFormats,
+      get formats() {
+        return formats.value
+      },
       canvas,
       get track() {
         return props.track
