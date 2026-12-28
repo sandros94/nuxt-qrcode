@@ -182,11 +182,11 @@ export function renderSVGParts(
 /** Explicit options take precedence over template styles and app defaults. */
 export function withQRcodeDefaults(
   options: QRcodeOptions,
-  defaults?: QRcodeSettings,
+  defaults?: QRcodeOptions,
 ): QRcodeOptions {
   if (!defaults) return options
 
-  const template = options.template
+  const template = options.template ?? defaults.template
   if (!template) return mergeStyle(options, defaults)
 
   // A structurally compatible preset can contain encoding options or callbacks.

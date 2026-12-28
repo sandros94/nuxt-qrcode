@@ -31,7 +31,8 @@ describe('playground e2e', async () => {
     it.each(['https://example.com', ' test '])('returns a pixelated SVG for %j', async (data) => {
       const image = await $fetch('/api/generate', { method: 'POST', body: { data } })
 
-      expect(image).toBe(toDataURL(renderSVG(data, { variant: 'pixelated' })))
+      const svg = renderSVG(data, { variant: 'pixelated' })
+      expect(image).toBe(toDataURL(svg.replace('<rect', '<title>Playground QR code</title><rect')))
     })
 
     it.each([{}, { data: '   ' }, { data: 1 }])('rejects %j with 400', async (body) => {
@@ -62,7 +63,7 @@ describe('playground e2e', async () => {
     it('renders a QR code and offers every variant', async () => {
       const html = await $fetch<string>('/generate')
 
-      expect(html).toContain('<svg')
+      expect(html).toContain('<title>Playground QR code</title>')
 
       for (const variant of SVG_VARIANTS) {
         expect(html).toContain(`<option value="${variant}"`)

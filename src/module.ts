@@ -17,6 +17,8 @@ import { DEFAULT_READER_FORMATS } from './runtime/app/_internal/formats'
 import { mergeStyle } from './runtime/core/style'
 import type { QRcodeSettings } from './runtime/core/svg/render'
 
+export type { QRcodeAppConfig } from './runtime/config'
+
 export type * from './runtime/types'
 export type * from './runtime/legacy'
 

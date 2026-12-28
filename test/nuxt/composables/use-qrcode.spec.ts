@@ -141,6 +141,27 @@ describe('useQRcode', () => {
     )
   })
 
+  it('uses the current observer on the next encoding without replaying the previous matrix', () => {
+    const app = createApp({})
+    const onEncoded = vi.fn<() => void>()
+    const local = vi.fn<() => void>()
+    app.use(installQRcode, { options: { onEncoded } })
+    const text = ref('first')
+    const options = ref<QRcodeOptions>({ onEncoded: local })
+    const svg = app.runWithContext(() => useQRcode(text, options))
+
+    expect(svg.value).toBe(renderSVG('first'))
+    expect(local).toHaveBeenCalledOnce()
+    options.value = {}
+    expect(svg.value).toBe(renderSVG('first'))
+    expect(onEncoded).not.toHaveBeenCalled()
+
+    text.value = 'second'
+    expect(svg.value).toBe(renderSVG('second'))
+    expect(onEncoded).toHaveBeenCalledOnce()
+    expect(local).toHaveBeenCalledOnce()
+  })
+
   it('takes only appearance from a preset even with app defaults', () => {
     const app = createApp({})
     app.use(installQRcode, { options: { border: 5, variant: { marker: 'circle' } } })
