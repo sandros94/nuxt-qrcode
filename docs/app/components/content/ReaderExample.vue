@@ -13,6 +13,8 @@ function stopCamera() {
 }
 
 if (props.mode === 'camera') {
+  const quickScanOpen = inject<Ref<boolean>>('quickScanOpen')
+  if (quickScanOpen) watch(quickScanOpen, stopCamera)
   onMounted(() => window.addEventListener('pagehide', stopCamera))
   onBeforeUnmount(() => window.removeEventListener('pagehide', stopCamera))
 }
