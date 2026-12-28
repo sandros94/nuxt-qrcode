@@ -16,9 +16,9 @@ describe('renderSVG', () => {
     { name: 'inverted', style: { invert: true }, paper: 'black', ink: 'white' },
     {
       name: 'inverted custom',
-      style: { background: 'transparent', foreground: '#F0F', invert: true },
-      paper: '#F0F',
-      ink: 'transparent',
+      style: { background: '#142756', foreground: 'transparent', invert: true },
+      paper: 'transparent',
+      ink: '#142756',
     },
   ])('draws $name colors', ({ style, paper, ink }) => {
     const svg = renderSVG(qr, style)
@@ -26,6 +26,15 @@ describe('renderSVG', () => {
     expect(svg).toContain(`<rect fill="${paper}"`)
     expect(svg).toContain(`<path fill="${ink}"`)
   })
+
+  it.each(['transparent', ' NONE ', '#abc0', '#14275600'])(
+    'rejects invisible module paint %s',
+    (background) => {
+      expect(renderSVG(qr, { background })).toContain('<svg')
+      expect(() => renderSVG(qr, { background, invert: true })).toThrow(RangeError)
+      expect(() => renderSVG(qr, { foreground: background })).toThrow(RangeError)
+    },
+  )
 
   it('uses one viewBox unit per module, including the border', () => {
     const svg = renderSVG(qr)

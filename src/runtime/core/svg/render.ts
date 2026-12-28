@@ -118,6 +118,13 @@ export function renderSVGParts(
     variant,
   } = mergeStyle(options, options.template)
 
+  // SVG paints modules over the background. Transparent paint cannot cut holes in it.
+  const ink = invert ? background : foreground
+  if (/^(?:transparent|none|#[\da-f]{3}0|#[\da-f]{6}00)$/i.test(ink.trim())) {
+    const setting = invert ? 'background (invert is enabled)' : 'foreground'
+    throw new RangeError(`The QR modules are invisible. Choose a visible color for ${setting}.`)
+  }
+
   const far = qr.size - border - MARKER_SIZE
   const origins = [
     { x: border, y: border },
@@ -129,7 +136,7 @@ export function renderSVGParts(
   const radii = resolveParts(radius, 0.5)
   const style = {
     pixelPadding,
-    color: escapeAttribute(invert ? background : foreground),
+    color: escapeAttribute(ink),
   }
 
   let body = `<rect fill="${escapeAttribute(invert ? foreground : background)}" width="${size}" height="${size}"/>`

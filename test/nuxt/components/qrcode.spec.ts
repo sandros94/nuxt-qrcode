@@ -31,7 +31,7 @@ describe('QRcode component', () => {
   })
 
   it.each([false, true])('applies custom colors with invert set to %s', async (invert) => {
-    const background = 'transparent'
+    const background = '#FFFFFF'
     const foreground = '#FF00FF'
 
     const wrapper = await mountSuspended(QRcode, {
