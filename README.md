@@ -34,7 +34,7 @@ const svg = useQRcode(ticket)
 </template>
 ```
 
-In Vue, `useQRcode(data, options)` returns a computed ref. In a Nuxt server route, it returns a string. Both use the same renderer and module defaults.
+In Vue, `useQRcode(data, options)` returns a readonly ref. In a Nuxt server route, it returns a string. Both use the same renderer and module defaults.
 
 ## Vite and other runtimes
 

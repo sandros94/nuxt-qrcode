@@ -1,15 +1,8 @@
 import type { QrCodeGenerateData } from 'uqr'
-import {
-  computed,
-  type ComputedRef,
-  type MaybeRefOrGetter,
-  type MaybeRef,
-  proxyRefs,
-  toValue,
-} from 'vue'
+import { type Ref, type MaybeRefOrGetter, type MaybeRef, proxyRefs, toValue } from 'vue'
 
 import { type QRcodeOptions, renderSVG } from '../../core/svg/render'
-import { useMatrix } from '../encoding'
+import { computedResult, useMatrix } from '../encoding'
 
 type ReactiveParts<T> = T extends object ? { [P in keyof T]: MaybeRef<T[P]> } : T
 
@@ -23,7 +16,7 @@ export type UseQRcodeOptions = {
 export function useQRcode(
   data: MaybeRefOrGetter<QrCodeGenerateData>,
   options: MaybeRefOrGetter<UseQRcodeOptions> = {},
-): ComputedRef<string> {
+): Readonly<Ref<string>> {
   const { matrix, style } = useMatrix(() => toValue(data), {
     options: () => {
       const { variant, radius, ...rest } = proxyRefs({ ...toValue(options) })
@@ -35,7 +28,7 @@ export function useQRcode(
     },
   })
 
-  return computed(() => renderSVG(matrix.value, style.value))
+  return computedResult(() => renderSVG(matrix.value, style.value))
 }
 
 export {

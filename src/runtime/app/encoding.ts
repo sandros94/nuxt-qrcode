@@ -1,9 +1,28 @@
 import type { QrCodeGenerateData, QrCodeGenerateResult } from 'uqr'
-import { computed, type ComputedRef } from 'vue'
+import { computed, type Ref, toRef } from 'vue'
 
 import { encode, type EncodeOptions } from '../core/encode'
 import { withQRcodeDefaults, type QRcodeOptions, type RenderSVGOptions } from '../core/svg/render'
 import { useQRcodeDefaults } from './defaults'
+
+// Vue can return the previous value after a computed getter throws. Cache failures too,
+// and throw on every read until a dependency changes.
+export function computedResult<T>(read: (previous?: T) => T): Readonly<Ref<T>> {
+  type Result = { value: T } | { error: unknown }
+  const result = computed<Result>((previous) => {
+    try {
+      return { value: read(previous && 'value' in previous ? previous.value : undefined) }
+    } catch (error) {
+      return { error }
+    }
+  })
+
+  return toRef(() => {
+    const current = result.value
+    if ('error' in current) throw current.error
+    return current.value
+  })
+}
 
 /** Track encoding inputs separately so a style edit can reuse the previous matrix. */
 export function useMatrix(
@@ -12,9 +31,9 @@ export function useMatrix(
     options,
     encoded,
   }: { options: () => QRcodeOptions; encoded?: (matrix: QrCodeGenerateResult) => void },
-): { matrix: ComputedRef<QrCodeGenerateResult>; style: ComputedRef<RenderSVGOptions> } {
+): { matrix: Readonly<Ref<QrCodeGenerateResult>>; style: Readonly<Ref<RenderSVGOptions>> } {
   const defaults = useQRcodeDefaults()
-  const resolved = computed(() => {
+  const resolved = computedResult(() => {
     const { border, ecc, maskPattern, minVersion, maxVersion, boostEcc, onEncoded, ...style } =
       withQRcodeDefaults(options(), defaults.options)
 
@@ -26,7 +45,7 @@ export function useMatrix(
   })
 
   // A listener can invalidate a computed ref even within the same SSR render.
-  const result = computed((previous?: Encoded): Encoded => {
+  const result = computedResult<Encoded>((previous?: Encoded): Encoded => {
     const value = data()
     const { settings, onEncoded } = resolved.value
     if (previous && matches(previous, { value, settings })) return previous
@@ -39,8 +58,8 @@ export function useMatrix(
   })
 
   return {
-    matrix: computed(() => result.value.matrix),
-    style: computed(() => resolved.value.style),
+    matrix: toRef(() => result.value.matrix),
+    style: toRef(() => resolved.value.style),
   }
 }
 
@@ -61,7 +80,9 @@ function matches(previous: EncodingInputs, { value, settings }: EncodingInputs):
 
   if (typeof value === 'string' || typeof previous.value === 'string')
     return value === previous.value
-  return (
-    value.length === previous.value.length && value.every((byte, i) => byte === previous.value[i])
-  )
+  if (value.length !== previous.value.length) return false
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] !== previous.value[i]) return false
+  }
+  return true
 }

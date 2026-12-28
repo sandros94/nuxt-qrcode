@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { createApp, ref, shallowReactive } from 'vue'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { createApp, isReadonly, ref, type Ref, shallowReactive, watchSyncEffect } from 'vue'
 
 import { useQRcode, type UseQRcodeOptions } from '../../../src/runtime/app/composables/use-qrcode'
 import { renderSVG, type QRcodeOptions, type SVGVariant } from '../../../src/runtime/core'
@@ -21,6 +21,51 @@ describe('useQRcode', () => {
     ['different borders', { border: 9 }],
   ] satisfies [string, UseQRcodeOptions][])('%s', (_, options) => {
     expect(useQRcode(payload, options).value).toMatchSnapshot()
+  })
+
+  it('never returns a previous ticket after encoding or rendering fails', () => {
+    const value = ref('A')
+    const foreground = ref('black')
+    const svg = useQRcode(value, { foreground, maxVersion: 1 })
+
+    expectTypeOf(svg).toEqualTypeOf<Readonly<Ref<string>>>()
+    expect(isReadonly(svg)).toBe(true)
+    expect(svg.value).toBe(renderSVG('A'))
+
+    value.value = 'b'.repeat(100)
+    for (const color of ['black', 'navy']) {
+      foreground.value = color
+      expect(() => svg.value).toThrow(expect.objectContaining({ code: 'DATA_TOO_LONG' }))
+      expect(() => svg.value).toThrow(expect.objectContaining({ code: 'DATA_TOO_LONG' }))
+    }
+
+    value.value = 'B'
+    foreground.value = 'transparent'
+    expect(() => svg.value).toThrow(RangeError)
+    expect(() => svg.value).toThrow(RangeError)
+    foreground.value = 'black'
+    expect(svg.value).toBe(renderSVG('B'))
+  })
+
+  it('recovers in a reactive consumer when a missing byte is supplied again', () => {
+    const bytes = ref([65, 66])
+    const onEncoded = vi.fn<() => void>()
+    const svg = useQRcode(bytes, { onEncoded })
+    const seen: string[] = []
+    const stop = watchSyncEffect(() => {
+      try {
+        seen.push(svg.value)
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error
+        seen.push('invalid')
+      }
+    })
+    Reflect.deleteProperty(bytes.value, 1)
+    expect(() => svg.value).toThrow(RangeError)
+    bytes.value[1] = 67
+    stop()
+    expect(seen).toEqual([renderSVG([65, 66]), 'invalid', renderSVG([65, 67])])
+    expect(onEncoded).toHaveBeenCalledTimes(2)
   })
 
   it('reuses the matrix when only the appearance changes', () => {

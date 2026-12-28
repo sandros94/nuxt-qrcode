@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import type { QrCodeGenerateData, QrCodeGenerateResult } from 'uqr'
-import { computed } from 'vue'
 
 import { renderSVGParts, type QRcodeOptions } from '../../core/svg/render'
-import { useMatrix } from '../encoding'
+import { computedResult, useMatrix } from '../encoding'
 
 export interface QRcodeProps extends Omit<QRcodeOptions, 'onEncoded'> {
   value: QrCodeGenerateData
@@ -22,7 +21,7 @@ const { matrix, style } = useMatrix(() => props.value, {
   options: () => props,
   encoded: (qr) => emit('encoded', qr),
 })
-const svg = computed(() => renderSVGParts(matrix.value, style.value))
+const svg = computedResult(() => renderSVGParts(matrix.value, style.value))
 </script>
 
 <template>
