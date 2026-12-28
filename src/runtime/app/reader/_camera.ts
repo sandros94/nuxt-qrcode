@@ -2,19 +2,16 @@
 import { QRcodeReaderError } from '../../errors'
 import { toReaderError } from './_errors'
 
-export type CameraCapabilities = Partial<MediaTrackCapabilities> & { torch?: boolean }
-
 interface CameraOptions {
   constraints: MediaTrackConstraints
-  torch: boolean
   signal: AbortSignal
   onEnded: () => void
 }
 
 export async function startCamera(
   video: HTMLVideoElement,
-  { constraints, torch, signal, onEnded }: CameraOptions,
-): Promise<CameraCapabilities> {
+  { constraints, signal, onEnded }: CameraOptions,
+): Promise<MediaStreamTrack> {
   if (!window.isSecureContext) {
     throw new QRcodeReaderError('INSECURE_CONTEXT')
   }
@@ -32,7 +29,7 @@ export async function startCamera(
   // A permission prompt can outlive the camera that requested it.
   if (signal.aborted) {
     stop()
-    return {}
+    throw signal.reason
   }
 
   signal.addEventListener('abort', stop, { once: true })
@@ -44,19 +41,8 @@ export async function startCamera(
   track.addEventListener('ended', onEnded, { signal })
   video.srcObject = stream
   await play(video, { signal })
-  if (signal.aborted) return {}
-
-  const capabilities: CameraCapabilities = track.getCapabilities?.() ?? {}
-  if (torch && capabilities.torch) {
-    const settings: MediaTrackConstraintSet & { torch: boolean } = { torch: true }
-    try {
-      await track.applyConstraints({ advanced: [settings] })
-    } catch (cause) {
-      throw toReaderError(cause, 'CAMERA_CONSTRAINTS_UNSATISFIED')
-    }
-  }
-
-  return capabilities
+  signal.throwIfAborted()
+  return track
 }
 
 async function requestCamera(constraints: MediaTrackConstraints): Promise<MediaStream> {

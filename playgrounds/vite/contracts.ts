@@ -14,14 +14,18 @@ type StreamProps = InstanceType<typeof QRcodeStream>['$props']
 
 export const code: CodeProps = { value: 'Ticket', template: defineTemplate({ variant: 'circle' }) }
 export const stream: StreamProps = {
-  formats: ['qr_code', 'isbn', 'ismn'],
-  scanArea: 'preview',
-  scanInterval: 100,
-  onError(error) {
+  'formats': ['qr_code', 'isbn', 'ismn'],
+  'scanArea': 'preview',
+  'scanInterval': 100,
+  'constraints': { facingMode: 'environment', zoom: true, focusMode: 'continuous' },
+  'onCamera-settings'({ capabilities, settings }) {
+    return settings.focusDistance ?? capabilities.focusDistance?.min
+  },
+  'onError'(error) {
     const failure: QRcodeReaderError = error
     return failure.code satisfies QRcodeReaderErrorCode
   },
-  onDetect(codes) {
+  'onDetect'(codes) {
     const detected: DetectedBarcode[] = codes
     return detected.map((item) => item.rawValue)
   },

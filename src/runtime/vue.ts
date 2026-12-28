@@ -13,7 +13,6 @@ export { default as QRcodeStream } from './app/components/qrcode-stream.vue'
 export { useQRcode, type UseQRcodeOptions } from './app/composables/use-qrcode'
 export { useQRcodeRead } from './app/composables/use-qrcode-read'
 export type { QRcodeDefaults } from './app/defaults'
-export type { CameraCapabilities } from './app/reader/_camera'
 export type { Track } from './app/reader/_scanner'
 export type * from './types.js'
 

@@ -1,3 +1,9 @@
+export type {
+  CameraCapabilities,
+  CameraConstraints,
+  CameraSettings,
+  CameraState,
+} from './app/reader/_constraints'
 export type { BarcodeFormat } from './_internal/publication'
 export type { DetectedBarcode, Point2D } from 'barcode-detector/pure'
 export type {

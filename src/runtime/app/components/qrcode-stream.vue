@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
 import type { DetectedBarcode } from 'barcode-detector/pure'
 import {
+  computed,
   onActivated,
   onDeactivated,
   onMounted,
@@ -12,16 +12,26 @@ import {
   watch,
 } from 'vue'
 
+// Ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
 import type { BarcodeFormat } from '../../_internal/publication'
 import { QRcodeReaderError } from '../../errors'
-import { type CameraCapabilities, startCamera } from '../reader/_camera'
+import { startCamera } from '../reader/_camera'
+import {
+  type CameraCapabilities,
+  type CameraConstraints,
+  type CameraState,
+  cameraState,
+  cameraUpdates,
+  constraintKey,
+  needsCamera,
+} from '../reader/_constraints'
 import { toReaderError } from '../reader/_errors'
 import { useReaderFormats } from '../reader/_formats'
 import { scan, type Track } from '../reader/_scanner'
 
 export interface QRcodeStreamProps {
   /** Camera constraints. Defaults to the rear camera. */
-  constraints?: MediaTrackConstraints
+  constraints?: CameraConstraints
   /** Minimum milliseconds between attempts. Zero scans every available frame. */
   scanInterval?: number
   /** Scan the centered preview crop (default) or the full camera frame. */
@@ -43,6 +53,7 @@ export interface QRcodeStreamSlots {
 export interface QRcodeStreamEmits {
   'detect': [detectedCodes: DetectedBarcode[]]
   'camera-on': [capabilities: CameraCapabilities]
+  'camera-settings': [state: CameraState]
   'camera-off': []
   'error': [error: QRcodeReaderError]
 }
@@ -72,69 +83,97 @@ onDeactivated(() => {
   isActive.value = false
 })
 
-// Snapshot nested constraints so equivalent inline props don't reopen the camera.
-watch(
-  [isActive, () => props.paused, () => JSON.stringify(props.constraints), () => props.torch],
-  async ([active, paused], _, onCleanup) => {
-    if (!active || paused) return
+const requested = computed(() => constraintKey(props.constraints))
+let update: (() => void) | undefined
 
-    const player = video.value
-    const still = pauseFrame.value
-    if (!player || !still) return
+const sourceRevision = ref(0)
+watch([requested, () => props.torch], ([next], [previous]) => {
+  if (next !== previous && needsCamera(JSON.parse(next), JSON.parse(previous)))
+    sourceRevision.value++
+  else update?.()
+})
 
-    const controller = new AbortController()
-    const { signal } = controller
+watch([isActive, () => props.paused, sourceRevision], async ([active, paused], _, onCleanup) => {
+  if (!active || paused) return
 
-    function stop() {
-      controller.abort()
-    }
+  const player = video.value
+  const still = pauseFrame.value
+  if (!player || !still) return
 
-    onCleanup(() => {
-      try {
-        if (props.paused && camera.value === controller && player.readyState >= 2) {
-          still.width = player.videoWidth
-          still.height = player.videoHeight
-          const context = still.getContext('2d')
-          if (!context) throw new Error('Enable 2D canvas support to display the paused frame.')
-          context.drawImage(player, 0, 0)
-        }
-      } catch (cause) {
-        emit('error', toReaderError(cause, 'PREVIEW_FAILED'))
-      } finally {
-        stop()
-      }
-    })
+  const controller = new AbortController()
+  const { signal } = controller
 
+  function stop() {
+    controller.abort()
+  }
+
+  onCleanup(() => {
     try {
-      const capabilities = await startCamera(player, {
-        constraints: props.constraints,
-        torch: props.torch,
-        signal,
-        onEnded() {
-          stop()
-          emit('error', new QRcodeReaderError('CAMERA_UNAVAILABLE'))
-        },
-      })
-      if (signal.aborted) return
-
-      still.width = 0
-      signal.addEventListener(
-        'abort',
-        () => {
-          camera.value = undefined
-          emit('camera-off')
-        },
-        { once: true },
-      )
-      camera.value = controller
-      emit('camera-on', capabilities)
+      if (props.paused && camera.value === controller && player.readyState >= 2) {
+        still.width = player.videoWidth
+        still.height = player.videoHeight
+        const context = still.getContext('2d')
+        if (!context) throw new Error('Enable 2D canvas support to display the paused frame.')
+        context.drawImage(player, 0, 0)
+      }
     } catch (cause) {
-      if (signal.aborted) return
+      emit('error', toReaderError(cause, 'PREVIEW_FAILED'))
+    } finally {
       stop()
-      emit('error', toReaderError(cause, 'CAMERA_UNAVAILABLE'))
     }
-  },
-)
+  })
+
+  try {
+    const initial: CameraConstraints = JSON.parse(requested.value)
+    const track = await startCamera(player, {
+      constraints: initial,
+      signal,
+      onEnded() {
+        stop()
+        emit('error', new QRcodeReaderError('CAMERA_UNAVAILABLE'))
+      },
+    })
+    if (signal.aborted) return
+
+    still.width = 0
+    signal.addEventListener(
+      'abort',
+      () => {
+        update = undefined
+        camera.value = undefined
+        emit('camera-off')
+      },
+      { once: true },
+    )
+    const apply = cameraUpdates(track, initial, signal)
+    let pending = false
+    let applying = false
+    async function refresh() {
+      pending = true
+      if (applying) return
+      applying = true
+      while (pending && !signal.aborted) {
+        pending = false
+        try {
+          await apply(JSON.parse(requested.value), props.torch)
+        } catch (cause) {
+          if (!pending && !signal.aborted)
+            emit('error', toReaderError(cause, 'CAMERA_CONSTRAINTS_UNSATISFIED'))
+        }
+      }
+      applying = false
+      if (!signal.aborted) emit('camera-settings', cameraState(track))
+    }
+    update = () => void refresh()
+    camera.value = controller
+    emit('camera-on', cameraState(track).capabilities)
+    update()
+  } catch (cause) {
+    if (signal.aborted) return
+    stop()
+    emit('error', toReaderError(cause, 'CAMERA_UNAVAILABLE'))
+  }
+})
 
 watch(camera, (controller, _, onCleanup) => {
   const canvas = trackingLayer.value

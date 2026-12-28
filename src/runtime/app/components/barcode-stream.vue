@@ -20,6 +20,7 @@ defineSlots<BarcodeStreamSlots>()
     v-bind="props"
     @detect="emit('detect', $event)"
     @camera-on="emit('camera-on', $event)"
+    @camera-settings="emit('camera-settings', $event)"
     @camera-off="emit('camera-off')"
     @error="emit('error', $event)"
   >

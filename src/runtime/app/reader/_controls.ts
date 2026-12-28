@@ -14,6 +14,7 @@ import {
 } from 'vue'
 
 import type { BarcodeFormat } from '../../_internal/publication'
+import type { CameraConstraints } from './_constraints'
 import type { Track } from './_scanner'
 
 const BARCODE_FORMATS = [
@@ -80,8 +81,8 @@ export interface ReaderControls {
   /** Refresh labels after camera permission is granted. */
   refreshCameras: () => Promise<void>
   selectedCamera: Ref<MediaDeviceInfo | undefined>
-  constraints: Ref<MediaTrackConstraints>
-  constraintOptions: { label: string; value: MediaTrackConstraints }[]
+  constraints: Ref<CameraConstraints>
+  constraintOptions: { label: string; value: CameraConstraints }[]
   track: Ref<Track | undefined>
   trackOptions: { label: string; value: Track | undefined }[]
 }
@@ -119,7 +120,7 @@ export function useReaderControls(
     BARCODE_FORMATS.filter((format) => availableFormats[format]),
   )
 
-  const constraints = ref<MediaTrackConstraints>({ facingMode: 'environment' })
+  const constraints = ref<CameraConstraints>({ facingMode: 'environment' })
   const constraintOptions = [
     { label: 'rear camera', value: { facingMode: 'environment' } },
     { label: 'front camera', value: { facingMode: 'user' } },
