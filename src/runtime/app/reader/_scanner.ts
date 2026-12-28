@@ -5,6 +5,7 @@ import { watch } from 'vue'
 import type { QRcodeReaderError } from '../../errors'
 import { createReader } from './_detector'
 import { toReaderError } from './_errors'
+import { preview } from './_preview'
 
 export type Track = (detectedCodes: DetectedBarcode[], ctx: CanvasRenderingContext2D) => void
 
@@ -12,11 +13,13 @@ interface ScanOptions {
   formats: readonly BarcodeFormat[]
   canvas: HTMLCanvasElement
   track?: Track
+  scanArea?: 'preview' | 'frame'
   onDetect: (codes: DetectedBarcode[]) => void
   onError: (error: QRcodeReaderError) => void
 }
 
 export function scan(video: HTMLVideoElement, options: ScanOptions): () => void {
+  const read = preview(video, options.canvas)
   // Native detect() isn't cancellable. Keep one slot per camera, even across format changes.
   let busy = false
   return watch(
@@ -39,15 +42,12 @@ export function scan(video: HTMLVideoElement, options: ScanOptions): () => void 
           cancel = frames(video, options, async (time) => {
             if (busy) return false
             busy = true
+            const area = options.scanArea ?? 'preview'
             try {
-              const codes = await detector.detect(video)
-              if (!signal.aborted) {
-                if (isNew(codes, time)) options.onDetect(codes)
-                if (options.track && codes.length) {
-                  paint(video, { canvas: options.canvas, track: options.track, codes })
-                } else if (options.canvas.width) {
-                  options.canvas.width = 0
-                }
+              const frame = await read(detector, area)
+              if (frame && !signal.aborted && area === (options.scanArea ?? 'preview')) {
+                if (isNew(frame.codes, time)) options.onDetect(frame.codes)
+                frame.paint(options.track)
               }
             } catch (cause) {
               fail(cause)
@@ -106,54 +106,4 @@ function visibleCodes() {
     if (time - emptySince >= 1000) previous.clear()
     return false
   }
-}
-
-function paint(
-  video: HTMLVideoElement,
-  {
-    canvas,
-    track,
-    codes,
-  }: {
-    canvas: HTMLCanvasElement
-    track: Track
-    codes: DetectedBarcode[]
-  },
-) {
-  const { offsetWidth, offsetHeight, videoWidth, videoHeight } = video
-  if (!videoWidth || !videoHeight) return
-
-  // Match the scaling and centered crop of object-fit: cover.
-  const scale = Math.max(offsetWidth / videoWidth, offsetHeight / videoHeight)
-  const offsetX = (offsetWidth - videoWidth * scale) / 2
-  const offsetY = (offsetHeight - videoHeight * scale) / 2
-
-  function project({ x, y }: { x: number; y: number }) {
-    return {
-      x: Math.floor(Math.floor(x * scale) + offsetX),
-      y: Math.floor(Math.floor(y * scale) + offsetY),
-    }
-  }
-
-  const projected = codes.map(({ cornerPoints, boundingBox, ...code }) => ({
-    ...code,
-    cornerPoints: [
-      project(cornerPoints[0]),
-      project(cornerPoints[1]),
-      project(cornerPoints[2]),
-      project(cornerPoints[3]),
-    ] satisfies DetectedBarcode['cornerPoints'],
-    boundingBox: DOMRectReadOnly.fromRect({
-      ...project(boundingBox),
-      width: Math.floor(boundingBox.width * scale),
-      height: Math.floor(boundingBox.height * scale),
-    }),
-  }))
-
-  canvas.width = offsetWidth
-  canvas.height = offsetHeight
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Enable 2D canvas support or disable barcode tracking.')
-
-  track(projected, context)
 }

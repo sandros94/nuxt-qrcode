@@ -21,6 +21,8 @@ import { scan, type Track } from '../reader/_scanner'
 export interface QRcodeStreamProps {
   /** Camera constraints. Defaults to the rear camera. */
   constraints?: MediaTrackConstraints
+  /** Scan the centered preview crop (default) or the full camera frame. */
+  scanArea?: 'preview' | 'frame'
   formats?: readonly BarcodeFormat[]
   /** Freeze the last frame and release the camera until scanning resumes. */
   paused?: boolean
@@ -143,6 +145,9 @@ watch(camera, (controller, _, onCleanup) => {
       get formats() {
         return formats.value
       },
+      get scanArea() {
+        return props.scanArea
+      },
       canvas,
       get track() {
         return props.track
@@ -156,12 +161,9 @@ watch(camera, (controller, _, onCleanup) => {
   )
 })
 
-watch(
-  () => props.track,
-  () => {
-    if (trackingLayer.value) trackingLayer.value.width = 0
-  },
-)
+watch([() => props.track, () => props.scanArea], () => {
+  if (trackingLayer.value) trackingLayer.value.width = 0
+})
 </script>
 
 <template>

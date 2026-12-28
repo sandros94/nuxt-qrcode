@@ -220,6 +220,10 @@ describe('QRcodeStream', () => {
     Object.defineProperty(wrapper.get('video').element, 'readyState', { value: 2 })
     await flushPromises()
     await vi.advanceTimersByTimeAsync(550)
+    expect(detect).not.toHaveBeenCalled()
+    await wrapper.setProps({ scanArea: 'frame' })
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(550)
     expect(detect).toHaveBeenCalledOnce()
 
     for (const formats of [[], ['unknown']] as const) {
@@ -258,7 +262,7 @@ describe('QRcodeStream', () => {
         detect = detect
       },
     )
-    const wrapper = mount(QRcodeStream)
+    const wrapper = mount(QRcodeStream, { props: { scanArea: 'frame' } })
     Object.defineProperties(wrapper.get('video').element, {
       readyState: { value: 2 },
       currentTime: { get: () => performance.now() / 1000 },
@@ -294,7 +298,9 @@ describe('QRcodeStream', () => {
         }
       },
     )
-    const wrapper = mount(QRcodeStream, { props: { formats: ['code_128', 'ean_13'] } })
+    const wrapper = mount(QRcodeStream, {
+      props: { formats: ['code_128', 'ean_13'], scanArea: 'frame' },
+    })
     Object.defineProperty(wrapper.get('video').element, 'readyState', { value: 2 })
     await flushPromises()
     // Allow eleven scans at two scans per second, including animation frame rounding.
