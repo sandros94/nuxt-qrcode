@@ -1,7 +1,7 @@
 import type { BarcodeFormat } from 'barcode-detector/pure'
 import { computed, type ComputedRef } from 'vue'
 
-import { DEFAULT_READER_FORMATS } from '../_internal/formats'
+import { DEFAULT_READER_FORMATS, scanFormats } from '../_internal/formats'
 import { useQRcodeDefaults } from '../defaults'
 
 export function useReaderFormats(props: {
@@ -10,7 +10,7 @@ export function useReaderFormats(props: {
   const defaults = useQRcodeDefaults()
 
   return computed<readonly BarcodeFormat[]>((previous) => {
-    const formats = props.formats ?? defaults.formats ?? DEFAULT_READER_FORMATS
+    const formats = scanFormats(props.formats ?? defaults.formats ?? DEFAULT_READER_FORMATS)
 
     if (
       previous &&
@@ -20,6 +20,6 @@ export function useReaderFormats(props: {
       return previous
     }
 
-    return [...formats]
+    return formats
   })
 }

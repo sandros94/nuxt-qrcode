@@ -65,7 +65,6 @@ const BARCODE_FORMATS = [
   'retail_codes',
   'other_barcode',
   'any',
-  'unknown',
 ] as const satisfies readonly BarcodeFormat[]
 
 export type BarcodeFormats = Partial<Record<BarcodeFormat, boolean>>
@@ -98,9 +97,8 @@ export function useQRcodeRead(options: UseQRcodeReadOptions = {}): QRcodeReader 
       const enabled = new Set<BarcodeFormat>(defaults.formats ?? DEFAULT_READER_FORMATS)
 
       for (const format of enabled) {
-        if (!BARCODE_FORMATS.includes(format)) {
+        if (format !== 'unknown' && !BARCODE_FORMATS.includes(format)) {
           console.warn(`Unknown barcode format: ${format}`)
-          enabled.add('unknown')
         }
       }
 

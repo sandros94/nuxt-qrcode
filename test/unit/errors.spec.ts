@@ -73,6 +73,15 @@ describe('encode', () => {
 })
 
 describe('createDetector', () => {
+  it('returns no matches without initializing the fallback when no formats are selected', async () => {
+    const before = fallback.prepare.mock.calls.length
+    for (const formats of [[], ['unknown']] as const) {
+      const detector = await createDetector(formats)
+      await expect(detector.detect(new Blob())).resolves.toEqual([])
+    }
+    expect(fallback.prepare).toHaveBeenCalledTimes(before)
+  })
+
   it('distinguishes failed initialization from rejected images and empty matches', async () => {
     const load = new Error('Missing binary')
     fallback.prepare.mockRejectedValueOnce(load)

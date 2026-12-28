@@ -1,6 +1,6 @@
 import type { BarcodeDetector, BarcodeFormat } from 'barcode-detector/pure'
 
-import { DEFAULT_READER_FORMATS } from './_internal/formats'
+import { DEFAULT_READER_FORMATS, scanFormats } from './_internal/formats'
 import { toReaderError } from './reader/_errors'
 
 export { QRcodeReaderError, type QRcodeReaderErrorCode } from '../errors'
@@ -9,15 +9,19 @@ export type Detector = Pick<BarcodeDetector, 'detect'>
 
 /**
  * Prefer native detection and fall back to the local reader for unsupported formats or inputs.
+ * Pass an empty list to return no matches without starting a detector.
  * Creation and detection reject with `QRcodeReaderError`. No matches resolve to an empty array.
  */
 export async function createDetector(
-  formats: readonly BarcodeFormat[] = DEFAULT_READER_FORMATS,
+  requested: readonly BarcodeFormat[] = DEFAULT_READER_FORMATS,
 ): Promise<Detector> {
+  const formats = scanFormats(requested)
+  if (!formats.length) return { detect: () => Promise.resolve([]) }
+
   const { BarcodeDetector: Native } = globalThis as typeof globalThis & {
     BarcodeDetector?: typeof BarcodeDetector
   }
-  if (!Native || !formats.length) return createFallback(formats)
+  if (!Native) return createFallback(formats)
 
   let detector: Detector
   try {

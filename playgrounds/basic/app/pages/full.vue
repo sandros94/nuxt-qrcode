@@ -55,17 +55,15 @@ function onCameraReady() {
     </fieldset>
 
     <p v-if="!formats.length" role="status">Select a format to start scanning.</p>
-    <template v-else>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <QRcodeStream
-        :constraints="cameraConstraints"
-        :track
-        :formats
-        @camera-on="onCameraReady"
-        @error="onError"
-        @detect="onDetect"
-      />
-    </template>
+    <p v-if="error" role="alert">{{ error }}</p>
+    <QRcodeStream
+      :constraints="cameraConstraints"
+      :track
+      :formats
+      @camera-on="onCameraReady"
+      @error="onError"
+      @detect="onDetect"
+    />
     <p role="status" style="overflow-wrap: anywhere">
       Last scan: {{ results.join(', ') || 'No codes yet' }}
     </p>

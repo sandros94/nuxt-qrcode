@@ -39,6 +39,10 @@ export function useImageReader(
     let detector: Detector | undefined
     for (const image of images) {
       if (signal.aborted) return
+      if (!selectedFormats.length) {
+        emit('detect', [])
+        continue
+      }
 
       try {
         const source = typeof image === 'string' ? await readURL(image, { signal }) : image

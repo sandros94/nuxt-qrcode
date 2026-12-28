@@ -136,6 +136,8 @@ watch([camera, formats], ([controller, selectedFormats], _, onCleanup) => {
   if (!controller || !video.value || !canvas) return
 
   canvas.width = 0
+  if (!selectedFormats.length) return
+
   onCleanup(
     scan(video.value, {
       formats: selectedFormats,

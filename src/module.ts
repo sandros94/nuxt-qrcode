@@ -71,7 +71,7 @@ export default defineNuxtModule<ModuleOptions>({
     }
 
     nuxt.options.runtimeConfig.public.qrcode = {
-      reader: { formats: formats?.length ? formats : [...DEFAULT_READER_FORMATS] },
+      reader: { formats: formats ?? [...DEFAULT_READER_FORMATS] },
       options: defaults,
     }
 

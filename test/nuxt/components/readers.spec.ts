@@ -14,6 +14,19 @@ import {
 } from '../../../src/runtime/vue'
 
 describe('reader defaults', () => {
+  it('does not offer unknown as a scannable format', () => {
+    let reader!: QRcodeReader
+    const wrapper = mount({
+      setup() {
+        reader = useQRcodeRead({ formats: { qr_code: false, unknown: true } })
+        return () => null
+      },
+    })
+    expect(reader.availableFormats).not.toHaveProperty('unknown')
+    expect(reader.formats.value).toEqual([])
+    wrapper.unmount()
+  })
+
   it('exposes formats as the only reader setting and defaults to QR codes', async () => {
     expectTypeOf<keyof NonNullable<ModuleOptions['reader']>>().toEqualTypeOf<'formats'>()
 
@@ -153,6 +166,44 @@ describe('QRcodeStream', () => {
     wrapper.unmount()
   })
 
+  it('stops scanning when the selection is cleared and resumes on the same camera', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
+    const start = vi.spyOn(camera, 'startCamera').mockResolvedValue({})
+    const codes = [{ format: 'qr_code', rawValue: 'Ticket' }]
+    const detect = vi.fn<() => Promise<typeof codes>>().mockResolvedValue(codes)
+    vi.stubGlobal(
+      'BarcodeDetector',
+      class {
+        static async getSupportedFormats() {
+          return ['qr_code']
+        }
+        detect = detect
+      },
+    )
+    const wrapper = mount(QRcodeStream)
+    Object.defineProperty(wrapper.get('video').element, 'readyState', { value: 2 })
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(550)
+    expect(detect).toHaveBeenCalledOnce()
+
+    for (const formats of [[], ['unknown']] as const) {
+      await wrapper.setProps({ formats })
+      await flushPromises()
+      expect(vi.getTimerCount()).toBe(0)
+      await vi.advanceTimersByTimeAsync(550)
+      expect(detect).toHaveBeenCalledOnce()
+    }
+
+    await wrapper.setProps({ formats: ['unknown', 'qr_code'] })
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(550)
+    expect(wrapper.emitted('detect')).toEqual([[codes], [codes]])
+    expect(wrapper.emitted('error')).toBeUndefined()
+    expect(wrapper.emitted('camera-off')).toBeUndefined()
+    expect(start).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
   it('distinguishes formats, follows visible codes and ignores brief empty frames', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
     vi.spyOn(camera, 'startCamera').mockResolvedValue({})
@@ -212,6 +263,24 @@ describe('image readers', () => {
     const capture = mount(QRcodeCapture, { attrs: { capture: 'environment' } })
     expect(capture.get('input').attributes('capture')).toBe('environment')
     capture.unmount()
+  })
+
+  it('returns an empty result per dropped image without fetching when detection is off', async () => {
+    const fetchImage = vi.fn<typeof fetch>()
+    vi.stubGlobal('fetch', fetchImage)
+    const wrapper = mount(QRcodeDropZone, { props: { formats: [] } })
+    await wrapper.trigger('drop', {
+      dataTransfer: {
+        files: [],
+        getData: () => `${location.origin}/a.png\n${location.origin}/b.png`,
+      },
+    })
+    await flushPromises()
+
+    expect(fetchImage).not.toHaveBeenCalled()
+    expect(wrapper.emitted('detect')).toEqual([[[]], [[]]])
+    expect(wrapper.emitted('error')).toBeUndefined()
+    wrapper.unmount()
   })
 
   it('reports a rejected image URL without including the URL in the message', async () => {
