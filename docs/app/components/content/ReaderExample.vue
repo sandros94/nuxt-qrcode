@@ -2,25 +2,36 @@
 import type { QRcodeReaderError } from 'nuxt-qrcode/errors'
 import type { DetectedBarcode } from 'nuxt-qrcode/reader'
 
-const props = defineProps<{ mode: 'camera' | 'file' | 'drop' }>()
-const scanning = ref(false)
-const result = ref('')
+import { useScanHistory } from '~/composables/useScanHistory'
 
-function show(codes: DetectedBarcode[]) {
-  result.value = codes.length
-    ? codes.map((code) => code.rawValue).join('\n')
-    : 'No QR code found. Try a clearer image.'
+const props = defineProps<{ mode: 'camera' | 'file' | 'drop' }>()
+const { entries, notice, pickerKey, record, clear } = useScanHistory()
+const scanning = ref(false)
+
+function stopCamera() {
   scanning.value = false
 }
 
+if (props.mode === 'camera') {
+  onMounted(() => window.addEventListener('pagehide', stopCamera))
+  onBeforeUnmount(() => window.removeEventListener('pagehide', stopCamera))
+}
+
+function show(codes: DetectedBarcode[]) {
+  stopCamera()
+  if (codes.length) record(codes)
+  else notice.value = 'No QR code found. Try a clearer image.'
+}
+
 function failed({ code }: QRcodeReaderError) {
-  scanning.value = false
+  stopCamera()
+
   if (code === 'DETECTOR_LOAD_FAILED') {
-    result.value = 'Could not load the reader. Check your connection and try again.'
+    notice.value = 'Could not load the reader. Check your connection and try again.'
   } else if (code === 'CAMERA_ACCESS_DENIED') {
-    result.value = 'Allow camera access in your browser settings or choose a saved image below.'
+    notice.value = 'Allow camera access in your browser settings or choose a saved image below.'
   } else {
-    result.value =
+    notice.value =
       props.mode === 'camera'
         ? 'Could not scan. Restart the camera or choose a saved image below.'
         : 'Could not read the image. Try a different file.'
@@ -31,7 +42,7 @@ function acceptFilesOnly(event: DragEvent) {
   if (event.dataTransfer?.files.length) return
   event.preventDefault()
   event.stopPropagation()
-  result.value = 'Drop an image file from your device, not a link.'
+  notice.value = 'Drop an image file from your device, not a link.'
 }
 </script>
 
@@ -46,18 +57,23 @@ function acceptFilesOnly(event: DragEvent) {
         class="justify-self-start"
         icon="i-lucide-camera"
         :label="scanning ? 'Stop camera' : 'Start camera'"
-        @click="scanning = !scanning"
+        @click="
+          notice = '';
+          scanning = !scanning
+        "
       />
       <QRcodeStream v-if="scanning" class="aspect-video" @detect="show" @error="failed" />
     </template>
     <QRcodeCapture
       v-else-if="mode === 'file'"
+      :key="pickerKey"
       class="min-w-0 max-w-full file:me-3 file:cursor-pointer file:rounded-md file:bg-primary file:px-3 file:py-2 file:text-inverted"
       @detect="show"
       @error="failed"
     />
     <div v-else @drop.capture="acceptFilesOnly">
       <QRcodeDropZone
+        :key="pickerKey"
         class="cursor-pointer rounded-lg border border-dashed border-accented p-8 text-center"
         @detect="show"
         @error="failed"
@@ -65,14 +81,6 @@ function acceptFilesOnly(event: DragEvent) {
         Drop an image here or choose a file
       </QRcodeDropZone>
     </div>
-    <output class="whitespace-pre-wrap wrap-anywhere" aria-live="polite">{{ result }}</output>
-    <UButton
-      v-if="result"
-      class="justify-self-start"
-      label="Clear result"
-      color="neutral"
-      variant="outline"
-      @click="result = ''"
-    />
+    <ScanHistory :entries="entries" :notice="notice" @clear="clear" />
   </section>
 </template>

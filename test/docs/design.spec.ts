@@ -286,13 +286,19 @@ test.describe('QR code documentation', () => {
     await page.goto('/guide/reading')
     await expect(page.getByRole('button', { name: 'Start camera' })).toBeVisible()
     await expect(page.locator('video')).toHaveCount(0)
-    await page
-      .locator('input[name=image]')
-      .setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer })
-    await expect(page.locator('output').filter({ hasText: 'sample-58102' })).toBeVisible()
+    const input = page.locator('input[name=image]')
+    await expect(input).not.toHaveAttribute('capture')
+    const blank = await page.getByRole('heading', { level: 1 }).screenshot()
+    await input.setInputFiles([
+      { name: 'ticket.png', mimeType: 'image/png', buffer },
+      { name: 'blank.png', mimeType: 'image/png', buffer: blank },
+    ])
+    const result = page.locator('output').filter({ hasText: 'sample-58102' })
+    await expect(page.getByText(/No QR code found\./)).toBeVisible()
+    await expect(result).toHaveText('sample-58102')
     expect(page.url()).not.toContain('sample-58102')
     expect(requests.some((r) => r.includes('sample-58102') || r.includes('ticket.png'))).toBe(false)
-    await page.getByRole('button', { name: 'Clear result' }).click()
+    await page.getByRole('button', { name: 'Clear all' }).click()
     await expect(page.locator('output').filter({ hasText: 'sample-58102' })).toHaveCount(0)
   })
 })
