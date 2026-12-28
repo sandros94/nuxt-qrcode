@@ -153,7 +153,7 @@ test.describe('QR code documentation', () => {
   test('keeps edits across section jumps and restores inherited marker styles', async ({
     page,
   }) => {
-    await page.goto('/guide/generation?marker=dots&markerRadius=0.8#value=initial')
+    await page.goto('/guide/generation?marker=rounded&markerRadius=0.8#value=initial')
     const field = page.getByLabel('QR code content')
     await expect(field).toHaveValue('initial')
     await field.fill('Ticket 720')
@@ -167,7 +167,11 @@ test.describe('QR code documentation', () => {
     await expect(page).toHaveURL(/\/playground\?/)
     await expect(field).toHaveValue('Ticket 720')
     await expect(page.getByLabel('Inner markers Radius')).toHaveValue('0.8')
-    await expect(page.getByRole('combobox', { name: 'Inner markers' })).toHaveText('dots')
+    const inner = page.getByRole('combobox', { name: 'Inner markers' })
+    await expect(inner).toHaveText('rounded')
+    await inner.click()
+    await expect(page.getByRole('option', { name: 'rounded' })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'dots' })).toHaveCount(0)
   })
 
   test('serves cacheable SVG only for valid public designs', async ({ request }) => {

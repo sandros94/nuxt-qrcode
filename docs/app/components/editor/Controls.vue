@@ -43,17 +43,7 @@ const masks = [
     <EditorShapes v-model="settings" :expanded="expanded" />
 
     <template v-if="expanded">
-      <div class="grid grid-cols-2 gap-4">
-        <EditorRange
-          v-model="settings.pixelSize"
-          label="Pixel size"
-          :fallback="20"
-          :min="1"
-          :max="64"
-          :step="1"
-        />
-        <EditorRange v-model="settings.pixelPadding" label="Pixel padding" :fallback="0.1" />
-      </div>
+      <EditorRange v-model="settings.pixelPadding" label="Pixel padding" :fallback="0.1" />
 
       <fieldset class="grid min-w-0 gap-4 border-t border-default pt-4">
         <legend class="pr-3 font-semibold text-highlighted">Encoding</legend>

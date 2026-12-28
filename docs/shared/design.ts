@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-import { SVG_VARIANTS, type QRcodeSettings } from '#qrcode/core'
+import { SVG_MARKER_VARIANTS, SVG_VARIANTS, type QRcodeSettings } from '#qrcode/core'
 
 export const DEFAULT_PAYLOAD = 'https://nuxt.com'
 export const MAX_IMAGE_URL = 4096
@@ -24,14 +24,13 @@ const design = v.partial(
     invert: boolean,
     variant: shape,
     pixel: shape,
-    marker: shape,
-    inner: shape,
+    marker: v.picklist(SVG_MARKER_VARIANTS),
+    inner: v.picklist(SVG_MARKER_VARIANTS),
     radius: fraction,
     pixelRadius: fraction,
     markerRadius: fraction,
     innerRadius: fraction,
     pixelPadding: fraction,
-    pixelSize: integer(1, 64),
     border: integer(0, 16),
     ecc: v.picklist(['L', 'M', 'Q', 'H']),
     minVersion: version,

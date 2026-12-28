@@ -18,15 +18,13 @@ export function useDesignPreview(value: Ref<string>, settings: Ref<QRcodeSetting
   const local = computed(() => {
     if (!matrix.value) return undefined
 
-    const { foreground, background, invert, pixelSize, pixelPadding, radius, variant } =
-      settings.value
+    const { foreground, background, invert, pixelPadding, radius, variant } = settings.value
 
     try {
       const svg = renderSVG(matrix.value, {
         foreground,
         background,
         invert,
-        pixelSize,
         pixelPadding,
         radius,
         variant,

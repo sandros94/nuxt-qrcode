@@ -30,13 +30,12 @@ describe('defineTemplate', () => {
 
   it('decorates the same body in raw SVG, data URLs and pre-encoded matrices', () => {
     const template = defineTemplate({
-      pixelSize: 10,
       render: ({ body, size, qr }) => `<title>v${qr.version} at ${size}</title>${body}`,
     })
     const qr = encode('ticket', { border: 4 })
     const svg = renderSVG(qr, { template })
 
-    expect(svg).toContain('<title>v1 at 290</title>')
+    expect(svg).toContain('<title>v1 at 29</title>')
     expect(svg).toBe(renderSVG('ticket', { template }))
     expect(toDataURL(svg)).toBe(`data:image/svg+xml;base64,${btoa(svg)}`)
   })

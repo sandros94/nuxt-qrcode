@@ -3,6 +3,7 @@ export type {
   QRcodeOptions,
   QRcodeSettings,
   RenderSVGOptions,
+  SVGMarkerVariant,
   SVGParts,
   SVGStyle,
   SVGTemplate,

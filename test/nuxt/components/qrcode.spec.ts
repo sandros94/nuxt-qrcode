@@ -8,7 +8,7 @@ describe('QRcode component', () => {
   const value = 'https://github.com/sandros94/nuxt-qrcode'
 
   it('renders an SVG sized to its matrix with default colors', async () => {
-    const side = encode(value).size * 20
+    const side = encode(value).size
 
     const wrapper = await mountSuspended(QRcode, { props: { value } })
     const svg = wrapper.get('svg')
@@ -81,7 +81,7 @@ describe('QRcode component', () => {
     await wrapper.setProps({ foreground: '#142756', variant: 'dots' })
 
     expect(wrapper.html()).toContain('#142756')
-    expect(wrapper.find('path').exists()).toBe(false)
+    expect(wrapper.findAll('path')).toHaveLength(3)
     expect(wrapper.emitted('encoded')).toHaveLength(1)
 
     await wrapper.setProps({ border: 2 })

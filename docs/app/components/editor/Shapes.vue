@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { SVG_VARIANTS } from 'nuxt-qrcode/core'
+import { SVG_MARKER_VARIANTS, SVG_VARIANTS } from 'nuxt-qrcode/core'
 import type { QRcodeSettings, SVGParts, SVGVariant } from 'nuxt-qrcode/core'
 
 const settings = defineModel<QRcodeSettings>({ required: true })
 defineProps<{ expanded: boolean }>()
 
 const variants = [...SVG_VARIANTS]
+const markers = [...SVG_MARKER_VARIANTS]
+const shapes = computed(() => {
+  const variant = settings.value.variant ?? 'default'
+  if (typeof variant === 'object') return variant
+  const marker = variant === 'dots' ? 'default' : variant
+  return { pixel: variant, marker, inner: marker }
+})
 const parts = [
   { key: 'pixel', label: 'Pixels' },
   { key: 'marker', label: 'Outer markers' },
@@ -23,10 +30,7 @@ function partValue<T extends string | number>(
 }
 
 function changeVariant(part: Part, variant: SVGVariant) {
-  const current = settings.value.variant ?? 'default'
-  const shapes =
-    typeof current === 'string' ? { pixel: current, marker: current, inner: current } : current
-  settings.value.variant = { ...shapes, [part]: variant }
+  settings.value.variant = { ...shapes.value, [part]: variant }
 }
 
 function changeRadius(part: Part, radius: number) {
@@ -76,8 +80,8 @@ function changeRadius(part: Part, radius: number) {
         <div v-for="{ key, label } in parts" :key="key" class="mt-4 grid grid-cols-2 gap-4">
           <UFormField :label="label">
             <USelect
-              :model-value="partValue(settings.variant, key) ?? 'default'"
-              :items="variants"
+              :model-value="partValue(shapes, key) ?? 'default'"
+              :items="key === 'pixel' ? variants : markers"
               placeholder="Default"
               class="w-full"
               @update:model-value="changeVariant(key, $event)"

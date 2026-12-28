@@ -22,6 +22,16 @@ const matrix = encode('Ticket', { ecc: 'H' })
 const style = defineTemplate({ foreground: '#142756', variant: 'rounded' })
 export const image = toDataURL(renderSVG(matrix, { template: style }))
 
+// @ts-expect-error The input must be an SVG string.
+toDataURL(new Uint8Array())
+// @ts-expect-error SVG coordinates are always in modules.
+renderSVG(matrix, { pixelSize: 20 })
+// @ts-expect-error Templates cannot set the output scale.
+defineTemplate({ ...style, scale: 2 })
+// @ts-expect-error Dots are not supported on finder rings.
+renderSVG(matrix, { variant: { marker: 'dots' } })
+// @ts-expect-error Dots are not supported on finder centers.
+renderSVG(matrix, { variant: { inner: 'dots' } })
 // @ts-expect-error Templates cannot change encoding.
 export const invalidPreset = defineTemplate({ variant: 'rounded', ecc: 'H' })
 // @ts-expect-error A valid key must not hide a misspelling.

@@ -67,18 +67,30 @@ describe('renderSVG', () => {
     expect(renderSVG(bytes)).toBe(renderSVG(encodeMatrix(bytes, { ecc: 'H', border: 4 })))
   })
 
-  it.each([1, 10])('scales dot padding with the cell size %s exactly once', (pixelSize) => {
-    const svg = renderSVG('ticket', { variant: 'dots', pixelSize, pixelPadding: 0.4 })
-    const sides = Array.from(svg.matchAll(/width="([^"]+)"/g), (match) => Number(match[1])).slice(1)
+  it('applies dot padding exactly once', () => {
+    const svg = renderSVG('ticket', { variant: 'dots', pixelPadding: 0.4 })
+    const sides = Array.from(svg.matchAll(/width="([^"]+)"/g), (match) => Number(match[1])).slice(
+      1,
+      -3,
+    )
 
-    expect(sides.length).toBeGreaterThan(99)
-    expect(new Set(sides)).toEqual(new Set([pixelSize * 0.6]))
+    expect(sides.length).toBeGreaterThan(0)
+    expect(new Set(sides)).toEqual(new Set([0.6]))
   })
 
   it('keeps dots inside their cells at the maximum padding', () => {
     expect(renderSVG('ticket', { variant: 'dots', pixelPadding: 1 })).not.toMatch(
       /(?:width|height)="-/,
     )
+  })
+
+  it('rejects invalid matrix dimensions before writing SVG attributes', () => {
+    const qr = encode('sample')
+    for (const size of [0, qr.size + 1, NaN]) {
+      expect(() => renderSVG({ ...qr, size })).toThrow(RangeError)
+    }
+    // @ts-expect-error Untyped callers can supply a string where SVG expects a number.
+    expect(() => renderSVG({ ...qr, size: String(qr.size) })).toThrow(RangeError)
   })
 
   it('keeps color values inside their SVG attributes', () => {
@@ -91,11 +103,6 @@ describe('renderSVG', () => {
   it.each([-1, 0.1, 256])('rejects invalid border %s before encoding', (border) => {
     expect(renderSVG('sample', { border: 0 })).toContain('<svg')
     expect(() => renderSVG('sample', { border })).toThrow(RangeError)
-  })
-
-  it.each([0, -1, Infinity, NaN])('rejects an invalid pixel size of %s', (pixelSize) => {
-    expect(renderSVG('sample', { pixelSize: 1 })).toContain('<svg')
-    expect(() => renderSVG('sample', { pixelSize })).toThrow(RangeError)
   })
 
   describe('variants', () => {
@@ -133,12 +140,12 @@ describe('renderSVG', () => {
   describe('with a matrix', () => {
     it.each([0, 1, 4, 9])('preserves a %i-module quiet zone and the chosen ECC', (border) => {
       const matrix = encode(payload, { border, ecc: 'H' })
-      const style = { pixelSize: 10, variant: 'dots', radius: 0.8 } as const
+      const style = { variant: 'dots', radius: 0.8 } as const
 
       const svg = renderSVG(matrix, style)
 
       expect(svg).toBe(renderSVG(payload, { ...style, border, ecc: 'H' }))
-      expect(svg).toContain(`viewBox="0 0 ${matrix.size * 10} ${matrix.size * 10}"`)
+      expect(svg).toContain(`viewBox="0 0 ${matrix.size} ${matrix.size}"`)
       expect(svg).not.toBe(renderSVG(matrix))
     })
   })

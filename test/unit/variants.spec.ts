@@ -23,33 +23,31 @@ describe('renderSVG', () => {
       }
     }
 
-    const svg = renderSVG(qr, { pixelSize: 1 })
+    const svg = renderSVG(qr)
     const positions = Array.from(svg.matchAll(/M(\d+,\d+)h1v1h-1z/g), ([, point]) => point)
 
     expect(positions).toHaveLength(expected.size)
     expect(new Set(positions)).toEqual(expected)
   })
 
-  it('combines a square grid, stroked rings and dotted centers', () => {
+  it('combines a square grid, stroked rings and solid centers', () => {
     const svg = renderSVG(qr, {
-      variant: { marker: 'circle', inner: 'dots' },
+      variant: { marker: 'circle', inner: 'default' },
       foreground: 'red',
-      pixelSize: 20,
       pixelPadding: 0.2,
       radius: { marker: 1, inner: 0.5 },
     })
 
     expect(svg).toContain('shape-rendering="crispEdges"')
-    expect(svg.match(/rx="60" fill="none" stroke="red" stroke-width="20"/g)).toHaveLength(3)
-    expect(svg.match(/rx="4"/g)).toHaveLength(3 * 9)
-    expect(svg).toMatch(/x="62"\s+y="62"\s+width="16"\s+height="16"\s+rx="4"\s+fill="red"/)
+    expect(svg.match(/rx="3" fill="none" stroke="red" stroke-width="1"/g)).toHaveLength(3)
+    expect(svg.match(/width="3" height="3" fill="red"/g)).toHaveLength(3)
   })
 
-  it('draws 24 dots per ring around a single solid center', () => {
-    const svg = renderSVG(qr, { variant: { marker: 'dots', inner: 'default' } })
-
-    expect(svg.match(/rx="4.5"/g)).toHaveLength(3 * 24)
-    expect(svg.match(/width="60" height="60"/g)).toHaveLength(3)
+  it('keeps all three finder patterns solid even when dots have maximum padding', () => {
+    const svg = renderSVG(qr, { variant: 'dots', pixelPadding: 1 })
+    expect(svg).toBe(renderSVG(qr, { variant: { pixel: 'dots' }, pixelPadding: 1 }))
+    expect(svg.match(/width="3" height="3"/g)).toHaveLength(3)
+    expect(svg.match(/<path /g)).toHaveLength(3)
   })
 
   it.each(SVG_VARIANTS.filter((variant) => variant !== 'circle'))(
@@ -69,9 +67,8 @@ describe('renderSVG', () => {
     it.each(SVG_VARIANTS)('draws all three parts with %s', (variant) => {
       const svg = renderSVG(matrix, { variant })
 
-      expect(svg).toBe(
-        renderSVG(matrix, { variant: { pixel: variant, marker: variant, inner: variant } }),
-      )
+      const marker = variant === 'dots' ? 'default' : variant
+      expect(svg).toBe(renderSVG(matrix, { variant: { pixel: variant, marker, inner: marker } }))
       expect(svg).toMatchSnapshot()
     })
   })

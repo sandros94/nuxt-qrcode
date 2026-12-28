@@ -27,24 +27,19 @@ describe('renderSVG', () => {
     expect(svg).toContain(`<path fill="${ink}"`)
   })
 
-  it.each([undefined, 10, 0.5])(
-    'scales the viewBox and background with pixelSize %s',
-    (pixelSize) => {
-      const side = qr.size * (pixelSize ?? 20)
+  it('uses one viewBox unit per module, including the border', () => {
+    const svg = renderSVG(qr)
 
-      const svg = renderSVG(qr, { pixelSize })
-
-      expect(svg).toContain(`viewBox="0 0 ${side} ${side}"`)
-      expect(svg).toContain(`width="${side}" height="${side}"`)
-    },
-  )
+    expect(svg).toContain(`viewBox="0 0 ${qr.size} ${qr.size}"`)
+    expect(svg).toContain(`width="${qr.size}" height="${qr.size}"`)
+  })
 
   it.each([
     { name: 'square modules', style: {}, explicit: { variant: 'default' } },
     {
       name: 'dot size and spacing',
       style: { variant: 'dots' },
-      explicit: { variant: 'dots', radius: 0.5, pixelSize: 20, pixelPadding: 0.1 },
+      explicit: { variant: 'dots', radius: 0.5, pixelPadding: 0.1 },
     },
     {
       name: 'inherited center variant',
@@ -76,15 +71,15 @@ describe('renderSVG', () => {
       explicit: { pixel: 0.5, marker: 0.7, inner: 0 },
     },
   ])('resolves $name', ({ radius, explicit }) => {
-    const svg = renderSVG(qr, { variant: 'dots', radius })
+    const svg = renderSVG(qr, { variant: 'circle', radius })
 
-    expect(svg).toBe(renderSVG(qr, { variant: 'dots', radius: explicit }))
+    expect(svg).toBe(renderSVG(qr, { variant: 'circle', radius: explicit }))
   })
 
   it.each([
-    { radius: -1, pixelPadding: -0.5, side: 20, corner: 0 },
-    { radius: 0.5, pixelPadding: 0.2, side: 16, corner: 4 },
-    { radius: 2, pixelPadding: 0, side: 20, corner: 10 },
+    { radius: -1, pixelPadding: -0.5, side: 1, corner: 0 },
+    { radius: 0.5, pixelPadding: 0.2, side: 0.8, corner: 0.2 },
+    { radius: 2, pixelPadding: 0, side: 1, corner: 0.5 },
     { radius: 1, pixelPadding: 1.5, side: 0, corner: 0 },
   ])(
     'clamps radius $radius and padding $pixelPadding',
@@ -100,7 +95,7 @@ describe('renderSVG', () => {
     const matrix = encode('TEST', { border })
     const last = matrix.size - border - 7
 
-    const svg = renderSVG(matrix, { pixelSize: 1 })
+    const svg = renderSVG(matrix)
     const centers = Array.from(
       svg.matchAll(/<rect x="(\d+)" y="(\d+)" width="3" height="3"/g),
       ([, x, y]) => [Number(x), Number(y)],

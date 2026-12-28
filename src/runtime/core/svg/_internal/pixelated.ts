@@ -10,16 +10,17 @@ import {
   renderSquarePath,
 } from './geometry'
 
+const notch = 0.25
+
 export function renderPixelatedPixels(
   qr: QrCodeGenerateResult,
-  { pixelSize, color, isMarker }: PixelOptions,
+  { color, isMarker }: PixelOptions,
 ): string {
-  const notch = pixelSize / 4
   const paths: string[] = []
 
   for (let row = 0; row < qr.size; row++) {
-    const y = row * pixelSize
-    const bottom = y + pixelSize - notch
+    const y = row
+    const bottom = y + 1 - notch
     const above = qr.data[row - 1]
     const current = qr.data[row]
     const below = qr.data[row + 1]
@@ -27,8 +28,8 @@ export function renderPixelatedPixels(
     for (let column = 0; column < qr.size; column++) {
       if (!current?.[column] || isMarker(row, column)) continue
 
-      const x = column * pixelSize
-      paths.push(renderSquarePath({ x, y }, pixelSize))
+      const x = column
+      paths.push(renderSquarePath({ x, y }, 1))
 
       if (!above?.[column] && !current[column - 1]) {
         paths.push(`M${x + notch},${y}h-${notch}v${notch}h${notch}v-${notch}z`)
@@ -39,7 +40,7 @@ export function renderPixelatedPixels(
       }
 
       if (!below?.[column] && !current[column + 1]) {
-        paths.push(`M${x + pixelSize},${bottom}h-${notch}v${notch}h${notch}v-${notch}z`)
+        paths.push(`M${x + 1},${bottom}h-${notch}v${notch}h${notch}v-${notch}z`)
       }
 
       if (!below?.[column] && !current[column - 1]) {
@@ -51,22 +52,21 @@ export function renderPixelatedPixels(
   return renderPixelatedPath(paths.join(''), color)
 }
 
-export function renderPixelatedRing(origin: Point, { pixelSize, color }: MarkerOptions): string {
+export function renderPixelatedRing(origin: Point, { color }: MarkerOptions): string {
   return renderPixelatedPath(
-    `${renderRingPath(origin, pixelSize)} ${renderNotches(origin, { side: MARKER_SIZE * pixelSize, notch: pixelSize / 4 })}`,
+    `${renderRingPath(origin)} ${renderNotches(origin, MARKER_SIZE)}`,
     color,
   )
 }
 
-export function renderPixelatedCenter(origin: Point, { pixelSize, color }: MarkerOptions): string {
-  const side = CENTER_SIZE * pixelSize
+export function renderPixelatedCenter(origin: Point, { color }: MarkerOptions): string {
   return renderPixelatedPath(
-    `${renderSquarePath(origin, side)} ${renderNotches(origin, { side, notch: pixelSize / 4 })}`,
+    `${renderSquarePath(origin, CENTER_SIZE)} ${renderNotches(origin, CENTER_SIZE)}`,
     color,
   )
 }
 
-function renderNotches({ x, y }: Point, { side, notch }: { side: number; notch: number }): string {
+function renderNotches({ x, y }: Point, side: number): string {
   return [
     `M${x + notch},${y}h-${notch}v${notch}h${notch}z`,
     `M${x + side},${y}h-${notch}v${notch}h${notch}z`,

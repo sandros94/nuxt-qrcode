@@ -11,10 +11,10 @@ import {
 
 export function renderRoundedPixels(
   qr: QrCodeGenerateResult,
-  { pixelSize, color, radius, isMarker }: PixelOptions,
+  { color, radius, isMarker }: PixelOptions,
 ): string {
   const { data, size } = qr
-  const { corner, curve } = resolveCorner({ radius, pixelSize })
+  const { corner, curve } = resolveCorner(radius)
   const paths: string[] = []
 
   const visited = new Uint8Array(size * size)
@@ -32,10 +32,10 @@ export function renderRoundedPixels(
         if (!data[rowIndex]?.[columnIndex] || visited[index]) continue
         visited[index] = 1
 
-        const x = columnIndex * pixelSize
-        const y = rowIndex * pixelSize
-        const right = x + pixelSize
-        const bottom = y + pixelSize
+        const x = columnIndex
+        const y = rowIndex
+        const right = x + 1
+        const bottom = y + 1
 
         const hasTop = data[rowIndex - 1]?.[columnIndex]
         const hasRight = data[rowIndex]?.[columnIndex + 1]
@@ -91,34 +91,28 @@ export function renderRoundedPixels(
   return `<path fill="${color}" d="${paths.join(' ')}"/>`
 }
 
-export function renderRoundedRing(
-  origin: Point,
-  { pixelSize, color, radius }: MarkerOptions,
-): string {
-  const corners = resolveCorner({ radius, pixelSize })
-  const outer = renderRoundedSquare(origin, { side: MARKER_SIZE * pixelSize, ...corners })
+export function renderRoundedRing(origin: Point, { color, radius }: MarkerOptions): string {
+  const corners = resolveCorner(radius)
+  const outer = renderRoundedSquare(origin, { side: MARKER_SIZE, ...corners })
   const cutout = renderRoundedSquare(
-    { x: origin.x + pixelSize, y: origin.y + pixelSize },
-    { side: (MARKER_SIZE - 2) * pixelSize, ...corners, reversed: true },
+    { x: origin.x + 1, y: origin.y + 1 },
+    { side: MARKER_SIZE - 2, ...corners, reversed: true },
   )
 
   return `<path fill="${color}" d="${outer} ${cutout}"/>`
 }
 
-export function renderRoundedCenter(
-  origin: Point,
-  { pixelSize, color, radius }: MarkerOptions,
-): string {
+export function renderRoundedCenter(origin: Point, { color, radius }: MarkerOptions): string {
   const path = renderRoundedSquare(origin, {
-    side: CENTER_SIZE * pixelSize,
-    ...resolveCorner({ radius, pixelSize }),
+    side: CENTER_SIZE,
+    ...resolveCorner(radius),
   })
 
   return `<path fill="${color}" d="${path}"/>`
 }
 
-function resolveCorner({ radius, pixelSize }: Pick<MarkerOptions, 'radius' | 'pixelSize'>) {
-  const corner = (clampFraction(radius) * pixelSize) / 2
+function resolveCorner(radius: number) {
+  const corner = clampFraction(radius) / 2
   return { corner, curve: corner * (4 / 3) * Math.tan(Math.PI / 8) }
 }
 
