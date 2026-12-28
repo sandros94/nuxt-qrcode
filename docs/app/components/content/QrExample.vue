@@ -13,7 +13,7 @@ const props = withDefaults(
 )
 
 const { value, settings, playground, linkError, reset } = useDesign(props.variant)
-const { local, server, pending, serverError, previewOnServer, body } = useDesignPreview(
+const { matrix, local, server, pending, serverError, previewOnServer, body } = useDesignPreview(
   value,
   settings,
 )
@@ -38,6 +38,58 @@ const code = computed(() => {
 const svg = renderSVG(${content}, ${options})
 const src = toDataURL(svg)`
 })
+
+const pngWidth = ref(512)
+const validWidth = computed(
+  () =>
+    Number.isInteger(pngWidth.value) &&
+    pngWidth.value >= (matrix.value?.size ?? 1) &&
+    pngWidth.value <= 4096,
+)
+const widthHint = computed(() => {
+  const size = matrix.value?.size
+  if (!validWidth.value) return `Enter a whole number from ${size ?? 1} to 4096.`
+  if (size && pngWidth.value < size * 2) {
+    return `This PNG may be hard to scan. Try ${size * 4} px for four pixels per module.`
+  }
+  return ''
+})
+const exporting = ref(false)
+
+async function downloadPNG() {
+  const src = image.value
+  if (!src || !validWidth.value || exporting.value) return
+  const width = pngWidth.value
+
+  exporting.value = true
+  try {
+    const img = new Image()
+    img.src = src
+    await img.decode()
+
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = width
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Canvas is unavailable.')
+    context.drawImage(img, 0, 0, width, width)
+    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (!png) throw new Error('Canvas could not export a PNG.')
+
+    const url = URL.createObjectURL(png)
+    const link = document.createElement('a')
+    link.download = 'qrcode.png'
+    link.href = url
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch {
+    toast.add({
+      title: 'Couldn’t create the PNG. Try a smaller width or download the SVG.',
+      color: 'error',
+    })
+  } finally {
+    exporting.value = false
+  }
+}
 
 async function copy(text: string, title: string) {
   try {
@@ -137,6 +189,29 @@ function copyLink(kind: 'design' | 'image') {
           <p v-if="serverError" role="alert" class="text-sm text-error">{{ serverError }}</p>
         </div>
 
+        <label v-if="expanded" class="flex items-center justify-between gap-2 text-sm font-medium">
+          PNG width (px)
+          <input
+            v-model.number="pngWidth"
+            type="number"
+            name="png-width"
+            :min="matrix?.size ?? 1"
+            max="4096"
+            step="1"
+            :aria-invalid="!validWidth"
+            :aria-describedby="widthHint ? 'png-width-hint' : undefined"
+            class="w-24 rounded-md bg-default px-2 py-1 ring ring-accented"
+          />
+        </label>
+        <p
+          v-if="expanded && widthHint"
+          id="png-width-hint"
+          :role="validWidth ? 'status' : 'alert'"
+          class="text-xs"
+          :class="validWidth ? 'text-muted' : 'text-error'"
+        >
+          {{ widthHint }}
+        </p>
         <div class="flex flex-wrap gap-2">
           <a
             v-if="image"
@@ -147,6 +222,15 @@ function copyLink(kind: 'design' | 'image') {
             <UIcon name="i-lucide-download" />
             Download SVG
           </a>
+          <UButton
+            v-if="expanded"
+            label="Download PNG"
+            icon="i-lucide-download"
+            class="grow justify-center"
+            :disabled="!local || !validWidth"
+            :loading="exporting"
+            @click="downloadPNG"
+          />
           <UButton
             label="Copy design link"
             icon="i-lucide-link"

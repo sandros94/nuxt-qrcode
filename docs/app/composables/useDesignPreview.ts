@@ -83,5 +83,5 @@ export function useDesignPreview(value: Ref<string>, settings: Ref<QRcodeSetting
     }
   }
 
-  return { local, server, serverError, pending, previewOnServer, body }
+  return { matrix, local, server, serverError, pending, previewOnServer, body }
 }

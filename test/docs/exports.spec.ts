@@ -1,4 +1,79 @@
+import { readFile } from 'node:fs/promises'
+
 import { expect, test } from '@playwright/test'
+
+test('suggests a larger PNG without blocking small downloads', async ({ page }) => {
+  await page.goto('/playground?minVersion=3#value=Ticket%20720')
+  const width = page.getByLabel('PNG width (px)')
+  await expect(width).toHaveAttribute('min', '37')
+  await width.fill('38')
+  await expect(width).toHaveAccessibleDescription(/148 px/)
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download PNG' }).click()
+  const png = await download
+  const buffer = await readFile(await png.path())
+  expect(buffer.readUInt32BE(16)).toBe(38)
+  await width.fill('74')
+  await expect(width).toHaveAccessibleDescription('')
+})
+
+test('downloads a local PNG and scans it from the shortcut without opening the camera', async ({
+  page,
+}) => {
+  const requests: string[] = []
+  const errors: string[] = []
+  page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`))
+  page.on('console', (message) => {
+    if (/hydration|VUE_ROUTER_R0041/i.test(message.text())) errors.push(message.text())
+  })
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'BarcodeDetector')
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      value: () => {
+        document.body.dataset.camera = 'requested'
+        return Promise.reject(new DOMException('Denied', 'NotAllowedError'))
+      },
+    })
+  })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/playground?variant=dots#value=local-7634')
+  await expect(page.getByLabel('QR code content')).toHaveValue('local-7634')
+  const width = page.getByLabel('PNG width (px)')
+  await width.fill('28')
+  await expect(page.getByRole('button', { name: 'Download PNG' })).toBeDisabled()
+  await width.fill('513')
+  await expect(page).toHaveURL(/playground\?variant=dots#value=local-7634$/)
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download PNG' }).click()
+  const png = await download
+  expect(png.suggestedFilename()).toBe('qrcode.png')
+  const buffer = await readFile(await png.path())
+  expect(buffer.readUInt32BE(16)).toBe(513)
+  expect(buffer.readUInt32BE(20)).toBe(513)
+  const open = page.getByRole('button', { name: 'Scan a QR code or barcode' })
+  const dialog = page.getByRole('dialog', { name: 'Scan a QR code or barcode' })
+  await open.click()
+  await expect(dialog.getByLabel('Choose an image')).not.toHaveAttribute('capture')
+  const input = dialog.getByLabel('Choose an image')
+  const sample = { name: 'sample.png', mimeType: 'image/png', buffer }
+  const blank = await dialog.getByRole('heading').screenshot()
+  await input.setInputFiles([sample, { ...sample, name: 'blank.png', buffer: blank }])
+  await expect(dialog.getByText(/No code found/)).toBeVisible()
+  await expect(dialog.locator('output')).toHaveText('local-7634')
+  await input.setInputFiles([sample, { ...sample, buffer: Buffer.from('not an image') }])
+  await expect(dialog.getByText(/Couldn’t read this image/)).toBeVisible()
+  await expect(dialog.locator('output')).toHaveText(['local-7634'])
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await open.click()
+  await expect(dialog.getByLabel('Choose an image')).toBeVisible()
+  await expect(dialog.locator('output')).toHaveCount(0)
+  await expect(page.locator('body')).not.toHaveAttribute('data-camera', 'requested')
+  await dialog.getByRole('button', { name: 'Start camera' }).click()
+  await expect(dialog.getByText(/Allow camera access/)).toBeVisible()
+  expect(requests.some((r) => r.includes('local-7634') || r.includes('/api/preview'))).toBe(false)
+  expect(errors).toEqual([])
+})
 
 test('reads the same ticket from both center image examples', async ({ page }) => {
   const errors: string[] = []
