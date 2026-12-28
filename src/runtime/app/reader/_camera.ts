@@ -98,9 +98,10 @@ async function play(video: HTMLVideoElement, { signal }: { signal: AbortSignal }
         timeout = setTimeout(resolve, 500)
       }
 
-      video.addEventListener('loadeddata', ready, { ...options, once: true })
-      video.play()?.then(() => {
+      // A frame can load before the browser accepts playback.
+      Promise.resolve(video.play()).then(() => {
         if (video.readyState >= 2) ready()
+        else video.addEventListener('loadeddata', ready, { ...options, once: true })
       }, reject)
     })
   } catch (cause) {

@@ -73,16 +73,7 @@ describe('QRcodeStream', () => {
 
   it('distinguishes blocked playback from denied camera access and releases the stream', async () => {
     const cause = new DOMException('Playback blocked', 'NotAllowedError')
-    const track = Object.assign(new EventTarget(), {
-      readyState: 'live',
-      stop: vi.fn<() => void>(),
-    })
-    const stream = Object.assign(new MediaStream(), {
-      getTracks: () => [track],
-      getVideoTracks: () => [track],
-    })
-    vi.stubGlobal('isSecureContext', true)
-    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream } })
+    const track = mockCamera()
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValueOnce(cause)
 
     const wrapper = mount(QRcodeStream)
@@ -92,6 +83,38 @@ describe('QRcodeStream', () => {
     expect(wrapper.emitted('error')).toMatchObject([[{ code: 'CAMERA_PLAYBACK_FAILED', cause }]])
     wrapper.unmount()
   })
+
+  it.each(['reject', 'timeout'] as const)(
+    'waits for playback after loadeddata: %s',
+    async (outcome) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const track = mockCamera()
+      const playback = Promise.withResolvers<void>()
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockReturnValue(playback.promise)
+      const scan = vi.spyOn(scanner, 'scan').mockReturnValue(() => {})
+      const wrapper = mount(QRcodeStream)
+      await flushPromises()
+      const video = wrapper.get('video')
+      Object.defineProperty(video.element, 'readyState', { value: 2 })
+      await video.trigger('loadeddata')
+      await vi.advanceTimersByTimeAsync(500)
+
+      const cause = new DOMException('Playback blocked', 'NotAllowedError')
+      if (outcome === 'reject') playback.reject(cause)
+      await vi.advanceTimersByTimeAsync(5500)
+
+      const error =
+        outcome === 'reject'
+          ? { code: 'CAMERA_PLAYBACK_FAILED', cause }
+          : { code: 'CAMERA_TIMEOUT' }
+      expect(wrapper.emitted('error')).toMatchObject([[error]])
+      expect(track.stop).toHaveBeenCalledOnce()
+      expect(scan).not.toHaveBeenCalled()
+      expect(wrapper.emitted('camera-on')).toBeUndefined()
+      expect(wrapper.emitted('camera-off')).toBeUndefined()
+      wrapper.unmount()
+    },
+  )
 
   it('does not replace the default facing mode with the first listed camera', async () => {
     const front = { deviceId: 'front', kind: 'videoinput', label: 'Front' }
@@ -136,17 +159,8 @@ describe('QRcodeStream', () => {
 
   it.each([false, true])('reports unexpected track termination (started: %s)', async (started) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const track = Object.assign(new EventTarget(), {
-      readyState: 'live',
-      stop: vi.fn<() => void>(),
-    })
-    const stream = Object.assign(new MediaStream(), {
-      getTracks: () => [track],
-      getVideoTracks: () => [track],
-    })
-    vi.stubGlobal('isSecureContext', true)
-    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream } })
-    vi.spyOn(HTMLMediaElement.prototype, 'play').mockReturnValue(new Promise<void>(() => {}))
+    const track = mockCamera()
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     vi.spyOn(scanner, 'scan').mockReturnValue(() => {})
     const wrapper = mount(QRcodeStream)
     await flushPromises()
@@ -356,3 +370,17 @@ describe('image readers', () => {
     },
   )
 })
+
+function mockCamera() {
+  const track = Object.assign(new EventTarget(), {
+    readyState: 'live',
+    stop: vi.fn<() => void>(),
+  })
+  const stream = Object.assign(new MediaStream(), {
+    getTracks: () => [track],
+    getVideoTracks: () => [track],
+  })
+  vi.stubGlobal('isSecureContext', true)
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream } })
+  return track
+}
