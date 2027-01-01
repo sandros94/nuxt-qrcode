@@ -7,6 +7,7 @@ useSeoMeta({
 
 <template>
   <UContainer class="max-w-6xl py-8 sm:py-12">
+    <PlaygroundNav />
     <h1 class="text-3xl font-bold tracking-tight text-highlighted sm:text-4xl">
       QR code playground
     </h1>

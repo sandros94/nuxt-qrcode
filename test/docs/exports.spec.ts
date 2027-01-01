@@ -175,7 +175,7 @@ test('scans only the centered preview unless the full camera frame is selected',
       (value) => `data:image/svg+xml;base64,${btoa(renderSVG(value, { border: 4 }))}`,
     ),
   )
-  await page.goto('/reading')
+  await page.goto('/qrcode/reading')
   await page.getByRole('button', { name: 'Scan a QR code or barcode' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Start camera' }).click()
@@ -211,7 +211,7 @@ test('shows only available camera controls and applies edits on one track', asyn
     })
   })
   await page.setViewportSize({ width: 320, height: 640 })
-  await page.goto('/reading')
+  await page.goto('/barcodes/controls')
   await page.getByRole('button', { name: 'Scan a QR code or barcode' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Start camera' }).click()
@@ -235,6 +235,54 @@ test('shows only available camera controls and applies edits on one track', asyn
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 })
 
+test('highlights the latest group and evicts the least recently seen result at 50', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'BarcodeDetector', {
+      value: class {
+        static async getSupportedFormats() {
+          return ['code_128']
+        }
+        async detect() {
+          return document.body.dataset
+            .codes!.split(',')
+            .map((rawValue) => ({ format: 'code_128', rawValue }))
+        }
+      },
+    })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Scan a QR code or barcode' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Scan for').selectOption('code_128')
+  const buffer = await dialog.getByRole('heading').screenshot()
+  const scan = async (...codes: string[]) => {
+    await page.evaluate((values) => {
+      document.body.dataset.codes = values.join(',')
+    }, codes)
+    await dialog
+      .getByLabel('Choose an image')
+      .setInputFiles({ name: 'receipts.png', mimeType: 'image/png', buffer })
+  }
+  const rows = dialog.getByRole('listitem')
+  const latest = rows.filter({ hasText: 'Latest' }).locator('output')
+  await scan('100', '101', '101')
+  await expect(latest).toHaveText(['100', '101'])
+  await page.clock.fastForward(6000)
+  await scan('100')
+  await expect(latest).toHaveText(['100'])
+  await page.clock.fastForward(5000)
+  await expect(latest).toHaveText(['100'])
+  await page.clock.fastForward(5100)
+  await expect(latest).toHaveCount(0)
+  await scan(...Array.from({ length: 49 }, (_, i) => String(i + 102)))
+  await expect(rows).toHaveCount(50)
+  await expect(rows.last().locator('output')).toHaveText('100')
+  await expect(latest).toHaveCount(49)
+})
+
 test.describe('scanner camera', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -254,7 +302,7 @@ test.describe('scanner camera', () => {
     })
   })
 
-  test('keeps scanning and moves repeat results to the top without merging formats', async ({
+  test('keeps scanning and highlights repeats in place without merging formats', async ({
     page,
     context,
   }) => {
@@ -287,7 +335,7 @@ test.describe('scanner camera', () => {
         },
       })
     })
-    await page.goto('/reading')
+    await page.goto('/qrcode/reading')
     const scan = (format: string, value: string) =>
       page.evaluate(
         (code) => {
@@ -296,7 +344,9 @@ test.describe('scanner camera', () => {
         { format, value },
       )
     await scan('qr_code', 'Ticket 720')
-    const guide = page.getByLabel('Local QR reader').first()
+    const guide = page
+      .getByLabel('Local QR reader')
+      .filter({ has: page.getByRole('button', { name: 'Start camera' }) })
     await guide.getByRole('button', { name: 'Start camera' }).click()
     await expect(guide.locator('output')).toHaveText('Ticket 720')
     await expect(guide.locator('video')).toHaveCount(0)
@@ -311,13 +361,14 @@ test.describe('scanner camera', () => {
     await scan('qr_code', 'Ticket 721')
     await expect(values).toHaveText(['Ticket 721', 'Ticket 720', 'Ticket 720'])
     await scan('qr_code', 'Ticket 720')
-    await expect(values).toHaveText(['Ticket 720', 'Ticket 721', 'Ticket 720'])
+    await expect(dialog.getByRole('listitem').last()).toContainText('Latest')
+    await expect(values).toHaveText(['Ticket 721', 'Ticket 720', 'Ticket 720'])
     await dialog.getByRole('button', { name: 'Stop camera' }).click()
     await expect(dialog.locator('video')).toHaveCount(0)
     const rows = dialog.getByRole('listitem')
     await expect(rows.first()).toContainText('QR code')
-    await expect(rows.last()).toContainText('Code 128')
-    await rows.nth(1).getByRole('button', { name: /Copy/ }).click()
+    await expect(rows.nth(1)).toContainText('Code 128')
+    await rows.first().getByRole('button', { name: /Copy/ }).click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Ticket 721')
     await dialog.getByRole('button', { name: 'Clear all' }).click()
     await expect(values).toHaveCount(0)
@@ -326,7 +377,7 @@ test.describe('scanner camera', () => {
   test('opening the scanner stops the guide camera and closing releases the scanner camera', async ({
     page,
   }) => {
-    await page.goto('/reading')
+    await page.goto('/qrcode/reading')
     await page.getByRole('button', { name: 'Start camera' }).click()
     await expect(page.locator('video')).toBeVisible()
     const guideTrack = await page.locator('video').evaluateHandle(cameraTrack)

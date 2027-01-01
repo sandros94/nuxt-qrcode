@@ -15,7 +15,12 @@ export function useDocsAreas() {
       to: item.page === false ? item.children?.[0]?.path : item.path,
       active: item.path === area.value?.path,
     })),
-    { label: 'Playground', to: '/playground', icon: 'i-lucide-palette' },
+    {
+      label: 'Playground',
+      to: '/playground',
+      icon: 'i-lucide-palette',
+      active: route.path.split('/')[1] === 'playground',
+    },
   ])
 
   const sidebar = computed(() => {

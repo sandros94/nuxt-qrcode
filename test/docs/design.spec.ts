@@ -92,13 +92,15 @@ test.describe('QR code documentation', () => {
       ['Guide', '/guide', 'Nuxt configuration'],
       ['QRcode', '/qrcode', 'Core'],
       ['Barcodes', '/barcodes', 'Writer'],
-      ['Reading', '/reading', 'Detector'],
     ] as const) {
       await header.getByRole('link', { name: area, exact: true }).click()
       await expect(page).toHaveURL(path)
       const topics = sidebar.locator('nav > ul > li > :is(a, button)')
-      await expect(topics.last()).toHaveText('Reference')
-      if (area === 'QRcode' || area === 'Barcodes') {
+      if (area === 'Guide') {
+        await expect(topics).toHaveText(['Getting started', 'Deployment', 'Reference', 'Migration'])
+      } else {
+        await expect(topics.last()).toHaveText('Reference')
+        await expect(topics.nth(2)).toHaveText('Export and share')
         await expect(topics.first()).toHaveText('Generation')
         await expect(topics.nth(1)).toHaveText('Customization')
         await expect(topics.nth(-2)).toHaveText('Reading')
@@ -107,6 +109,7 @@ test.describe('QR code documentation', () => {
       if ((await section.getAttribute('aria-expanded')) === 'false') await section.click()
       await expect(sidebar.getByRole('link', { name: reference, exact: true })).toBeVisible()
     }
+    await expect(header.getByRole('link', { name: 'Reading', exact: true })).toHaveCount(0)
     await header.getByRole('link', { name: 'Playground', exact: true }).click()
     await expect(page).toHaveURL('/playground')
   })
@@ -115,9 +118,9 @@ test.describe('QR code documentation', () => {
     for (const [source, target] of [
       ['/generate/qrcode', '/qrcode'],
       ['/generate/use-qrcode', '/qrcode/vue'],
-      ['/read/qrcode-stream', '/reading#scan-with-a-camera'],
-      ['/read/qrcode-capture', '/reading#choose-a-saved-image'],
-      ['/read/qrcode-drop-zone', '/reading#drop-an-image'],
+      ['/read/qrcode-stream', '/qrcode/reading#scan-with-a-camera'],
+      ['/read/qrcode-capture', '/qrcode/reading#choose-a-saved-image'],
+      ['/read/qrcode-drop-zone', '/qrcode/reading#drop-an-image'],
     ] as const) {
       for (const path of [source, `${source}/`]) {
         const response = await request.get(path, { maxRedirects: 0 })
@@ -129,7 +132,7 @@ test.describe('QR code documentation', () => {
       expect((await request.get(path)).status(), path).toBe(200)
     }
     const index = await (await request.get('/llms.txt')).text()
-    expect(index.match(/^## .+$/gm)).toEqual(['## Guide', '## QRcode', '## Barcodes', '## Reading'])
+    expect(index.match(/^## .+$/gm)).toEqual(['## Guide', '## QRcode', '## Barcodes'])
   })
 
   test('links the migration guide to the reader error codes', async ({ page }) => {
@@ -191,6 +194,21 @@ test.describe('QR code documentation', () => {
     await expect(image).toHaveAttribute('src', src!)
   })
 
+  test('keeps the local image available when previews are rate limited', async ({ page }) => {
+    await page.route('**/api/preview', (route) => route.fulfill({ status: 429 }))
+    await page.goto('/playground#value=Ticket%20720')
+    await expect(page.getByLabel('QR code content')).toHaveValue('Ticket 720')
+    const src = await page.getByAltText('QR code for the current content').getAttribute('src')
+    const preview = page.getByRole('button', { name: 'Preview on server' })
+    await preview.click()
+    await expect(page.getByRole('alert')).toContainText('Too many preview requests')
+    await expect(page.getByRole('link', { name: 'Download SVG' })).toHaveAttribute('href', src!)
+    await page.unroute('**/api/preview')
+    await preview.click()
+    await expect(page.getByText('Server preview', { exact: true })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
   test('warns about history and session storage and clears the current fragment on reset', async ({
     page,
   }) => {
@@ -207,6 +225,18 @@ test.describe('QR code documentation', () => {
         return location.hash
       })
     expect(hash).toBe('')
+  })
+
+  test('shows how error correction changes the grid without changing the message', async ({
+    page,
+  }) => {
+    await page.goto('/qrcode#value=Ticket%20720')
+    const editor = page.getByRole('region', { name: 'QR code editor' })
+    await expect(editor.getByText('21 × 21 modules', { exact: false })).toBeVisible()
+    await editor.getByLabel('Error correction').selectOption('H')
+    await expect(editor.getByText('25 × 25 modules', { exact: false })).toBeVisible()
+    await editor.getByRole('button', { name: 'Read this QR code' }).click()
+    await expect(editor.getByText('Read: Ticket 720')).toBeVisible()
   })
 
   test('keeps edits across section jumps and restores inherited marker styles', async ({
@@ -324,7 +354,7 @@ test.describe('QR code documentation', () => {
     const buffer = await page.getByAltText('QR code for the current content').screenshot()
     const requests: string[] = []
     page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`))
-    await page.goto('/reading')
+    await page.goto('/qrcode/reading')
     await expect(page.getByRole('button', { name: 'Start camera' })).toBeVisible()
     await expect(page.locator('video')).toHaveCount(0)
     const input = page.locator('input[name=image]')

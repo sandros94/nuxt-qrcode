@@ -10,7 +10,7 @@
 - The `Barcode*` readers share the QR components and default to `BARCODE_READER_FORMATS`. Keep its type in sync with all writable formats without importing the writer at runtime. Preserve detector results even when a retail identifier decodes as EAN-13.
 - Keep `nuxt-qrcode/writer` independent of the reader and QR core. Check the `#nuxt-qrcode-writer` browser and Node asset loaders and the Nitro virtual module against a detached production build. Never fall back to a CDN.
 - Define public errors in `src/runtime/errors.ts` without imports. Re-export each class from its feature entry, never the reverse. Otherwise Vite can emit unused WASM assets for `nuxt-qrcode/errors`. Preserve native validation errors and wrapped causes. Add new codes to the [error guide](docs/content/1.guide/11.errors.md) without changing the meaning of existing codes.
-- Update `docs/content/` with public API changes. Share settings through `docs/shared/design.ts`. Keep the payload in the fragment until the user requests a server preview or public image. Never put reader inputs or results in URLs, analytics or storage.
+- Update `docs/content/` with public API changes. Put design utilities in `docs/shared/utils/` so Nuxt and Nitro can auto-import them. Keep the payload in the fragment until the user requests a server preview or public image. Never put reader inputs or results in URLs, analytics or storage.
 
 ## Checks
 

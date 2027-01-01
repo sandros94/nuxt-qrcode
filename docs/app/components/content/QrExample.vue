@@ -1,21 +1,33 @@
 <script setup lang="ts">
-import type { SVGVariant } from 'nuxt-qrcode/core'
-
-import { publicImageURL } from '#shared/design'
+import type { QRcodeSettings, SVGVariant } from 'nuxt-qrcode/core'
 
 const props = withDefaults(
   defineProps<{
-    mode?: 'client' | 'server'
+    mode?: 'start' | 'generation' | 'client' | 'download' | 'server'
     variant?: SVGVariant
     expanded?: boolean
   }>(),
   { mode: 'client', expanded: false },
 )
 
-const { value, settings, playground, linkError, reset } = useDesign(props.variant)
+const defaults = (): QRcodeSettings => {
+  if (props.mode === 'generation') return { ecc: 'M' }
+  return props.variant ? { variant: props.variant } : {}
+}
+const settings = ref<QRcodeSettings>(defaults())
+const { value, playground, linkError, reset } = useDesign(settings, {
+  playground: '/playground',
+  defaultValue: DEFAULT_PAYLOAD,
+  defaults,
+  parse: (query) => ({ ...defaults(), ...parseDesign(query) }),
+  serialize: designQuery,
+})
 const { matrix, local, server, pending, serverError, previewOnServer, body } = useDesignPreview(
   value,
   settings,
+)
+const gridSize = computed(
+  () => matrix.value && matrix.value.size - 2 * (settings.value.border ?? 4),
 )
 const toast = useToast()
 const image = computed(() => server.value || local.value)
@@ -54,51 +66,7 @@ const widthHint = computed(() => {
   }
   return ''
 })
-const exporting = ref(false)
-
-async function downloadPNG() {
-  const src = image.value
-  if (!src || !validWidth.value || exporting.value) return
-  const width = pngWidth.value
-
-  exporting.value = true
-  try {
-    const img = new Image()
-    img.src = src
-    await img.decode()
-
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = width
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Canvas is unavailable.')
-    context.drawImage(img, 0, 0, width, width)
-    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (!png) throw new Error('Canvas could not export a PNG.')
-
-    const url = URL.createObjectURL(png)
-    const link = document.createElement('a')
-    link.download = 'qrcode.png'
-    link.href = url
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-  } catch {
-    toast.add({
-      title: 'Couldn’t create the PNG. Try a smaller width or download the SVG.',
-      color: 'error',
-    })
-  } finally {
-    exporting.value = false
-  }
-}
-
-async function copy(text: string, title: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.add({ title, icon: 'i-lucide-check' })
-  } catch {
-    toast.add({ title: 'Allow clipboard access and try again.', color: 'error' })
-  }
-}
+const { copy, downloadPNG, exporting } = useImageExport()
 
 function copyLink(kind: 'design' | 'image') {
   try {
@@ -173,6 +141,10 @@ function copyLink(kind: 'design' | 'image') {
           </p>
         </div>
 
+        <p v-if="mode === 'generation' && gridSize" class="text-center text-sm" role="status">
+          {{ gridSize }} × {{ gridSize }} modules, excluding the margin
+        </p>
+        <EditorReadBack v-if="image && mode !== 'server'" :src="image" format="qr_code" />
         <div v-if="expanded || mode === 'server'" class="grid gap-2">
           <p v-if="server" role="status" class="text-center text-sm text-muted">Server preview</p>
           <UButton
@@ -212,7 +184,7 @@ function copyLink(kind: 'design' | 'image') {
         >
           {{ widthHint }}
         </p>
-        <div class="flex flex-wrap gap-2">
+        <div v-if="expanded || mode === 'download'" class="flex flex-wrap gap-2">
           <a
             v-if="image"
             :href="image"
@@ -229,7 +201,9 @@ function copyLink(kind: 'design' | 'image') {
             class="grow justify-center"
             :disabled="!local || !validWidth"
             :loading="exporting"
-            @click="downloadPNG"
+            @click="
+              image && validWidth && downloadPNG(image, { filename: 'qrcode.png', width: pngWidth })
+            "
           />
           <UButton
             label="Copy design link"
@@ -241,7 +215,7 @@ function copyLink(kind: 'design' | 'image') {
             @click="copyLink('design')"
           />
         </div>
-        <div>
+        <div v-if="expanded">
           <UButton
             label="Copy public image URL"
             variant="link"
@@ -256,7 +230,25 @@ function copyLink(kind: 'design' | 'image') {
       </div>
 
       <div class="grid min-w-0 gap-5 @2xl:col-start-1">
-        <EditorControls v-model="settings" :expanded="expanded" />
+        <template v-if="mode === 'generation'">
+          <label class="flex items-center justify-between text-sm font-medium"
+            >Error correction
+            <select v-model="settings.ecc" class="rounded-md bg-default p-2 ring ring-accented">
+              <option value="L">L</option>
+              <option value="M">M</option>
+              <option value="Q">Q</option>
+              <option value="H">H</option>
+            </select>
+          </label>
+          <EditorRange
+            v-model="settings.border"
+            label="Border (modules)"
+            :fallback="4"
+            :max="16"
+            :step="1"
+          />
+        </template>
+        <EditorControls v-else-if="mode === 'client'" v-model="settings" :expanded="expanded" />
         <UButton
           v-if="!expanded"
           :to="playground"
@@ -270,7 +262,7 @@ function copyLink(kind: 'design' | 'image') {
       </div>
     </div>
 
-    <div class="min-w-0 border-t border-default bg-muted/50">
+    <div v-if="expanded || mode === 'server'" class="min-w-0 border-t border-default bg-muted/50">
       <div class="flex items-center justify-between gap-2 px-4 pt-3 @2xl:px-6">
         <span class="text-sm font-medium text-highlighted">{{
           showRequest && body ? 'Preview request' : 'TypeScript'

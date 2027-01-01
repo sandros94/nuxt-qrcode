@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const title = 'Generate QR codes and read barcodes'
+const title = 'Generate and scan QR codes and barcodes'
 const description =
-  'Render SVG on the server or in the browser. Scan a file or use your camera without uploading an image.'
+  'Turn a link into a QR code or a ticket number into a barcode. Read either from a photo or your camera without uploading an image.'
 useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
 </script>
 
@@ -22,7 +22,7 @@ useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
       ]"
     >
       <template #title
-        >Generate <span class="text-primary">QR codes</span> and read barcodes</template
+        >Generate and scan <span class="text-primary">QR codes</span> and barcodes</template
       >
       <figure class="grid justify-items-center gap-5">
         <NuxtLink to="/guide/quick-start">
@@ -61,7 +61,7 @@ useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
         title="Scan locally"
         description="Use your camera or choose an image. The reader runs on your device."
         icon="i-lucide-scan-barcode"
-        to="/reading"
+        to="/qrcode/reading"
       />
     </UPageGrid>
   </UContainer>

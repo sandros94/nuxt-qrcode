@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { ScanEntry } from '~/composables/useScanHistory'
-
-defineProps<{ entries: ScanEntry[]; notice: string }>()
+defineProps<{ entries: (ScanEntry & { latest: boolean })[]; notice: string }>()
 const emit = defineEmits<{ clear: [] }>()
 
 const labels: Partial<Record<ScanEntry['format'], string>> = {
@@ -36,12 +34,20 @@ async function copy(value: string) {
     </div>
     <ol aria-label="Recent scans" class="max-h-64 divide-y divide-default overflow-y-auto p-1">
       <li
-        v-for="({ key, format, rawValue }, index) in entries"
+        v-for="({ key, format, rawValue, latest }, index) in entries"
         :key="key"
-        class="flex items-start gap-3 py-3"
+        class="relative flex items-start gap-3 px-2 py-3"
       >
+        <span
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 rounded-md bg-primary/10 motion-safe:transition-opacity motion-safe:duration-300"
+          :class="latest ? 'opacity-100' : 'opacity-0'"
+        />
         <div :id="`${id}-${index}`" class="min-w-0 grow">
-          <span class="block text-xs font-medium text-muted">{{ labels[format] ?? format }}</span>
+          <span class="block text-xs font-medium text-muted"
+            >{{ labels[format] ?? format }}
+            <span v-if="latest" class="ms-1 font-semibold text-primary">Latest</span>
+          </span>
           <output class="block whitespace-pre-wrap wrap-anywhere" dir="auto">{{ rawValue }}</output>
         </div>
         <UButton

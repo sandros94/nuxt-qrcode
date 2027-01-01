@@ -26,7 +26,8 @@ function switchCamera(event: Event) {
   constraints.value = { deviceId: { exact: event.target.value } }
   torch.value = false
 }
-const { entries, notice, pickerKey, record, clear } = useScanHistory()
+
+const { entries, notice, pickerKey, record, clear } = useScanHistory({ limit: 50 })
 const isScanning = ref(false)
 
 function toggleCamera() {
@@ -157,6 +158,10 @@ function showError({ code }: QRcodeReaderError, source: 'camera' | 'image') {
       @error="showError($event, 'image')"
     />
     <ScanHistory :entries="entries" :notice="notice" @clear="clear" />
+    <p v-if="entries.length" class="text-xs text-muted">
+      Only the 50 most recent distinct results stay here. Check the printed value before using a
+      scan, especially if the label is damaged.
+    </p>
   </div>
 </template>
 

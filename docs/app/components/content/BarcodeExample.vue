@@ -72,6 +72,7 @@ async function write() {
     <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
     <template v-if="image">
       <img :src="image" :alt="`Barcode for ${identifier} ${value}`" class="max-w-full" />
+      <EditorReadBack :src="image" :format="format" />
       <a :href="image" :download="`${format}.svg`" class="text-primary underline">Download SVG</a>
     </template>
   </form>

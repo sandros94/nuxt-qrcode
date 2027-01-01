@@ -6,7 +6,7 @@ import {
   parseDesign,
   publicImageURL,
   readPayload,
-} from '../../docs/shared/design'
+} from '../../docs/shared/utils/design'
 
 describe('shareable designs', () => {
   it('round-trips styling and encoding without putting content in the query', () => {

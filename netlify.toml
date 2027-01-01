@@ -5,3 +5,24 @@ pnpm nuxt-module-build prepare &&
 NODE_OPTIONS=--max-old-space-size=4096 pnpm docs:build
 """
 publish = "docs/dist"
+
+# Limit requests by API path, not by Nitro's catch-all function.
+[[redirects]]
+from = "/api/preview/*"
+to = "/api/preview/:splat"
+status = 200
+
+[redirects.rate_limit]
+window_limit = 20
+window_size = 60
+aggregate_by = ["ip", "domain"]
+
+[[redirects]]
+from = "/api/v1/*"
+to = "/api/v1/:splat"
+status = 200
+
+[redirects.rate_limit]
+window_limit = 120
+window_size = 60
+aggregate_by = ["ip", "domain"]
