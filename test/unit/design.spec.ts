@@ -6,7 +6,7 @@ import {
   parseDesign,
   publicImageURL,
   readPayload,
-} from '../../docs/shared/design'
+} from '../../docs/shared/utils/design'
 
 describe('shareable designs', () => {
   it('round-trips styling and encoding without putting content in the query', () => {
@@ -39,13 +39,18 @@ describe('shareable designs', () => {
   })
 
   it('only serializes supported settings when a caller passes a full rendering preset', () => {
-    const preset = { border: 5, template: { foreground: '#112233' } }
+    const preset = { border: 5, inset: { image: '/logo.svg' }, template: { foreground: '#112233' } }
     expect(designQuery(preset)).toEqual({ border: '5' })
     expect(publicImageURL('Hi', preset)).toBe('/api/v1/qr.svg?border=5&value=Hi')
+    const inline = { ...preset, inset: { render: () => '<path/>' } }
+    expect(designQuery(inline)).toEqual({ border: '5' })
+    expect(publicImageURL('Hi', inline)).toBe('/api/v1/qr.svg?border=5&value=Hi')
   })
 
   it.each([
     { template: 'bad' },
+    { inset: '/logo.svg' },
+    { 'inset.render': '<path/>' },
     { value: 'private' },
     { variant: 'bad' },
     { foreground: 'url(x)' },

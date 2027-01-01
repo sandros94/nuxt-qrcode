@@ -1,21 +1,25 @@
-import type { QRcodeSettings, SVGVariant } from 'nuxt-qrcode/core'
-
-import { DEFAULT_PAYLOAD, designHash, designQuery, parseDesign, readPayload } from '#shared/design'
-
-export function useDesign(variant?: SVGVariant) {
+export function useDesign<T>(
+  settings: Ref<T>,
+  options: {
+    playground: string
+    defaultValue: string
+    defaults: () => T
+    parse: (query: Record<string, unknown>) => T
+    serialize: (settings: T) => Record<string, string>
+  },
+) {
   const router = useRouter()
   const path = useRoute().path
-  const value = ref<string>(DEFAULT_PAYLOAD)
-  const settings = ref<QRcodeSettings>(variant ? { variant } : {})
+  const value = ref(options.defaultValue)
   const linkError = ref('')
 
   const links = computed(() => {
     try {
-      const query = new URLSearchParams(designQuery(settings.value)).toString()
+      const query = new URLSearchParams(options.serialize(settings.value)).toString()
       const search = query ? `?${query}` : ''
       const hash = designHash(value.value)
 
-      return { search, hash, playground: `/playground${search}${hash}` }
+      return { search, hash, playground: `${options.playground}${search}${hash}` }
     } catch {
       return undefined
     }
@@ -23,8 +27,8 @@ export function useDesign(variant?: SVGVariant) {
   const playground = computed(() => links.value?.playground)
 
   function reset() {
-    value.value = DEFAULT_PAYLOAD
-    settings.value = variant ? { variant } : {}
+    value.value = options.defaultValue
+    settings.value = options.defaults()
     linkError.value = ''
   }
 
@@ -50,10 +54,10 @@ export function useDesign(variant?: SVGVariant) {
       try {
         const { hash, search } = window.location
         heading = hash.startsWith('#value=') ? '' : hash
-        const restored = parseDesign(router.resolve(`${path}${search}`).query)
-        if (variant && !restored.variant) restored.variant = variant
-        settings.value = restored
-        value.value = readPayload(hash) ?? DEFAULT_PAYLOAD
+        settings.value = search
+          ? options.parse(router.resolve(`${path}${search}`).query)
+          : options.defaults()
+        value.value = readPayload(hash) ?? options.defaultValue
         linkError.value = ''
       } catch {
         reset()
@@ -83,7 +87,7 @@ export function useDesign(variant?: SVGVariant) {
             return
           }
 
-          const hash = value.value === DEFAULT_PAYLOAD ? heading : links.value.hash
+          const hash = value.value === options.defaultValue ? heading : links.value.hash
 
           // Replace the history entry without running navigation or scrolling to a fragment.
           router.options.history.replace(`${path}${links.value.search}${hash}`)
@@ -91,7 +95,7 @@ export function useDesign(variant?: SVGVariant) {
         }
 
         // Reset must clear the current fragment even if the user immediately leaves.
-        if (value.value === DEFAULT_PAYLOAD) replaceDesign()
+        if (value.value === options.defaultValue) replaceDesign()
         else timer = window.setTimeout(replaceDesign, 150)
       },
       { deep: true, flush: 'sync' },
@@ -103,5 +107,5 @@ export function useDesign(variant?: SVGVariant) {
     })
   })
 
-  return { value, settings, playground, linkError, reset }
+  return { value, playground, linkError, reset }
 }

@@ -10,6 +10,7 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@takumi-rs/wasm": "2.23.2",
     "nuxt": "catalog:",
     "nuxt-qrcode": "workspace:*",
     "vue": "catalog:"

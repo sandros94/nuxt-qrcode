@@ -1,21 +1,33 @@
 <script setup lang="ts">
-import type { SVGVariant } from 'nuxt-qrcode/core'
-
-import { publicImageURL } from '#shared/design'
+import type { QRcodeSettings, SVGVariant } from 'nuxt-qrcode/core'
 
 const props = withDefaults(
   defineProps<{
-    mode?: 'client' | 'server'
+    mode?: 'start' | 'generation' | 'client' | 'download' | 'server'
     variant?: SVGVariant
     expanded?: boolean
   }>(),
   { mode: 'client', expanded: false },
 )
 
-const { value, settings, playground, linkError, reset } = useDesign(props.variant)
-const { local, server, pending, serverError, previewOnServer, body } = useDesignPreview(
+const defaults = (): QRcodeSettings => {
+  if (props.mode === 'generation') return { ecc: 'M' }
+  return props.variant ? { variant: props.variant } : {}
+}
+const settings = ref<QRcodeSettings>(defaults())
+const { value, playground, linkError, reset } = useDesign(settings, {
+  playground: '/playground',
+  defaultValue: DEFAULT_PAYLOAD,
+  defaults,
+  parse: (query) => ({ ...defaults(), ...parseDesign(query) }),
+  serialize: designQuery,
+})
+const { matrix, local, server, pending, serverError, previewOnServer, body } = useDesignPreview(
   value,
   settings,
+)
+const gridSize = computed(
+  () => matrix.value && matrix.value.size - 2 * (settings.value.border ?? 4),
 )
 const toast = useToast()
 const image = computed(() => server.value || local.value)
@@ -39,14 +51,22 @@ const svg = renderSVG(${content}, ${options})
 const src = toDataURL(svg)`
 })
 
-async function copy(text: string, title: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.add({ title, icon: 'i-lucide-check' })
-  } catch {
-    toast.add({ title: 'Allow clipboard access and try again.', color: 'error' })
+const pngWidth = ref(512)
+const validWidth = computed(
+  () =>
+    Number.isInteger(pngWidth.value) &&
+    pngWidth.value >= (matrix.value?.size ?? 1) &&
+    pngWidth.value <= 4096,
+)
+const widthHint = computed(() => {
+  const size = matrix.value?.size
+  if (!validWidth.value) return `Enter a whole number from ${size ?? 1} to 4096.`
+  if (size && pngWidth.value < size * 2) {
+    return `This PNG may be hard to scan. Try ${size * 4} px for four pixels per module.`
   }
-}
+  return ''
+})
+const { copy, downloadPNG, exporting } = useImageExport()
 
 function copyLink(kind: 'design' | 'image') {
   try {
@@ -121,6 +141,10 @@ function copyLink(kind: 'design' | 'image') {
           </p>
         </div>
 
+        <p v-if="mode === 'generation' && gridSize" class="text-center text-sm" role="status">
+          {{ gridSize }} × {{ gridSize }} modules, excluding the margin
+        </p>
+        <EditorReadBack v-if="image && mode !== 'server'" :src="image" format="qr_code" />
         <div v-if="expanded || mode === 'server'" class="grid gap-2">
           <p v-if="server" role="status" class="text-center text-sm text-muted">Server preview</p>
           <UButton
@@ -137,7 +161,30 @@ function copyLink(kind: 'design' | 'image') {
           <p v-if="serverError" role="alert" class="text-sm text-error">{{ serverError }}</p>
         </div>
 
-        <div class="flex flex-wrap gap-2">
+        <label v-if="expanded" class="flex items-center justify-between gap-2 text-sm font-medium">
+          PNG width (px)
+          <input
+            v-model.number="pngWidth"
+            type="number"
+            name="png-width"
+            :min="matrix?.size ?? 1"
+            max="4096"
+            step="1"
+            :aria-invalid="!validWidth"
+            :aria-describedby="widthHint ? 'png-width-hint' : undefined"
+            class="w-24 rounded-md bg-default px-2 py-1 ring ring-accented"
+          />
+        </label>
+        <p
+          v-if="expanded && widthHint"
+          id="png-width-hint"
+          :role="validWidth ? 'status' : 'alert'"
+          class="text-xs"
+          :class="validWidth ? 'text-muted' : 'text-error'"
+        >
+          {{ widthHint }}
+        </p>
+        <div v-if="expanded || mode === 'download'" class="flex flex-wrap gap-2">
           <a
             v-if="image"
             :href="image"
@@ -148,6 +195,17 @@ function copyLink(kind: 'design' | 'image') {
             Download SVG
           </a>
           <UButton
+            v-if="expanded"
+            label="Download PNG"
+            icon="i-lucide-download"
+            class="grow justify-center"
+            :disabled="!local || !validWidth"
+            :loading="exporting"
+            @click="
+              image && validWidth && downloadPNG(image, { filename: 'qrcode.png', width: pngWidth })
+            "
+          />
+          <UButton
             label="Copy design link"
             icon="i-lucide-link"
             variant="outline"
@@ -157,7 +215,7 @@ function copyLink(kind: 'design' | 'image') {
             @click="copyLink('design')"
           />
         </div>
-        <div>
+        <div v-if="expanded">
           <UButton
             label="Copy public image URL"
             variant="link"
@@ -172,7 +230,25 @@ function copyLink(kind: 'design' | 'image') {
       </div>
 
       <div class="grid min-w-0 gap-5 @2xl:col-start-1">
-        <EditorControls v-model="settings" :expanded="expanded" />
+        <template v-if="mode === 'generation'">
+          <label class="flex items-center justify-between text-sm font-medium"
+            >Error correction
+            <select v-model="settings.ecc" class="rounded-md bg-default p-2 ring ring-accented">
+              <option value="L">L</option>
+              <option value="M">M</option>
+              <option value="Q">Q</option>
+              <option value="H">H</option>
+            </select>
+          </label>
+          <EditorRange
+            v-model="settings.border"
+            label="Border (modules)"
+            :fallback="4"
+            :max="16"
+            :step="1"
+          />
+        </template>
+        <EditorControls v-else-if="mode === 'client'" v-model="settings" :expanded="expanded" />
         <UButton
           v-if="!expanded"
           :to="playground"
@@ -186,7 +262,7 @@ function copyLink(kind: 'design' | 'image') {
       </div>
     </div>
 
-    <div class="min-w-0 border-t border-default bg-muted/50">
+    <div v-if="expanded || mode === 'server'" class="min-w-0 border-t border-default bg-muted/50">
       <div class="flex items-center justify-between gap-2 px-4 pt-3 @2xl:px-6">
         <span class="text-sm font-medium text-highlighted">{{
           showRequest && body ? 'Preview request' : 'TypeScript'

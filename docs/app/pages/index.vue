@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const title = 'Generate QR codes and read barcodes'
+const title = 'Generate and scan QR codes and barcodes'
 const description =
-  'Render SVG on the server or in the browser. Scan a file or use your camera without uploading an image.'
+  'Turn a link into a QR code or a ticket number into a barcode. Read either from a photo or your camera without uploading an image.'
 useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
 </script>
 
@@ -22,7 +22,7 @@ useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
       ]"
     >
       <template #title
-        >Generate <span class="text-primary">QR codes</span> and read barcodes</template
+        >Generate and scan <span class="text-primary">QR codes</span> and barcodes</template
       >
       <figure class="grid justify-items-center gap-5">
         <NuxtLink to="/guide/quick-start">
@@ -46,22 +46,22 @@ useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
     </UPageHero>
     <UPageGrid class="pb-20">
       <UPageCard
-        title="Design a code"
-        description="Try colors and shapes, then export a reusable template."
+        title="Generate a QR code"
+        description="Choose a design, add a logo and export an SVG or PNG."
         icon="i-lucide-qr-code"
-        to="/guide/templates"
+        to="/qrcode"
+      />
+      <UPageCard
+        title="Write a barcode"
+        description="Create a label for a book, a piece of sheet music or a product."
+        icon="i-lucide-barcode"
+        to="/barcodes"
       />
       <UPageCard
         title="Scan locally"
         description="Use your camera or choose an image. The reader runs on your device."
         icon="i-lucide-scan-barcode"
-        to="/guide/reading"
-      />
-      <UPageCard
-        title="Render on the server"
-        description="Serve an SVG from a Nuxt route and use it in an image tag."
-        icon="i-lucide-server"
-        to="/recipes/server"
+        to="/qrcode/reading"
       />
     </UPageGrid>
   </UContainer>

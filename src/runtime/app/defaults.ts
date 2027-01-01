@@ -1,10 +1,10 @@
-import type { BarcodeFormat } from 'barcode-detector/pure'
 import { hasInjectionContext, inject, type InjectionKey } from 'vue'
 
-import type { QRcodeSettings } from '../core/svg/render'
+import type { BarcodeFormat } from '../_internal/publication'
+import type { QRcodeOptions } from '../core/svg/render'
 
 export interface QRcodeDefaults {
-  options?: QRcodeSettings
+  options?: QRcodeOptions
   formats?: readonly BarcodeFormat[]
 }
 

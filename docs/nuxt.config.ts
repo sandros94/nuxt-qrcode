@@ -3,6 +3,11 @@ const site = {
   url: 'https://qrcode.s94.dev',
 }
 
+function movedPage(to: string) {
+  // Prerendered HTML would shadow the HTTP redirect on static hosts.
+  return { redirect: { to, statusCode: 301 }, prerender: false } as const
+}
+
 export default defineNuxtConfig({
   modules: [
     '@nuxt/ui',
@@ -41,8 +46,8 @@ export default defineNuxtConfig({
     domain: site.url,
     title: site.name,
     description:
-      'Generate QR codes, share SVG designs and read barcodes locally with Nuxt, Vue or Vite.',
-    sections: ['Guide', 'Recipes', 'Deploy', 'Reference'].map((title) => ({
+      'Generate QR codes and barcodes, share SVG images and scan locally with Nuxt, Vue or Vite.',
+    sections: ['Guide', 'QRcode', 'Barcodes'].map((title) => ({
       title,
       contentCollection: 'docs',
       contentFilters: [{ field: 'path', operator: 'LIKE', value: `/${title.toLowerCase()}%` }],
@@ -59,11 +64,12 @@ export default defineNuxtConfig({
   sitemap: { zeroRuntime: true },
 
   routeRules: {
-    '/guide/migration': { redirect: '/guide/migration/from-v0.4' },
     '/guide/migration/from-v0.4': { prerender: true },
-    '/recipes': { redirect: '/recipes/client' },
-    '/deploy': { redirect: '/deploy/ssr' },
-    '/reference': { redirect: '/reference/config' },
+    '/generate/qrcode': movedPage('/qrcode'),
+    '/generate/use-qrcode': movedPage('/qrcode/vue'),
+    '/read/qrcode-stream': movedPage('/qrcode/reading#scan-with-a-camera'),
+    '/read/qrcode-capture': movedPage('/qrcode/reading#choose-a-saved-image'),
+    '/read/qrcode-drop-zone': movedPage('/qrcode/reading#drop-an-image'),
     '/**': { headers: { 'Referrer-Policy': 'no-referrer' } },
   },
   nitro: { prerender: { routes: ['/', '/playground'], crawlLinks: true } },

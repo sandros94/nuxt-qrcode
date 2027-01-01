@@ -2,8 +2,6 @@
 import type { QRcodeReaderError } from 'nuxt-qrcode/errors'
 import type { DetectedBarcode } from 'nuxt-qrcode/reader'
 
-import { useScanHistory } from '~/composables/useScanHistory'
-
 const props = defineProps<{ mode: 'camera' | 'file' | 'drop' }>()
 const { entries, notice, pickerKey, record, clear } = useScanHistory()
 const scanning = ref(false)
@@ -13,6 +11,8 @@ function stopCamera() {
 }
 
 if (props.mode === 'camera') {
+  const quickScanOpen = inject<Ref<boolean>>('quickScanOpen')
+  if (quickScanOpen) watch(quickScanOpen, stopCamera)
   onMounted(() => window.addEventListener('pagehide', stopCamera))
   onBeforeUnmount(() => window.removeEventListener('pagehide', stopCamera))
 }
@@ -29,11 +29,11 @@ function failed({ code }: QRcodeReaderError) {
   if (code === 'DETECTOR_LOAD_FAILED') {
     notice.value = 'Could not load the reader. Check your connection and try again.'
   } else if (code === 'CAMERA_ACCESS_DENIED') {
-    notice.value = 'Allow camera access in your browser settings or choose a saved image below.'
+    notice.value = 'Allow camera access in your browser settings or use the file picker above.'
   } else {
     notice.value =
       props.mode === 'camera'
-        ? 'Could not scan. Restart the camera or choose a saved image below.'
+        ? 'Could not scan. Restart the camera or use the file picker above.'
         : 'Could not read the image. Try a different file.'
   }
 }

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { useDocsAreas } from '~/composables/useDocsAreas'
-
 const { seo, repository } = useAppConfig()
 const { area, links, sidebar } = useDocsAreas()
 </script>

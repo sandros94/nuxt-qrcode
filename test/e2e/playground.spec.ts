@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { $fetch, setup } from '@nuxt/test-utils/e2e'
+import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { renderSVG, SVG_VARIANTS, toDataURL } from '../../src/runtime/core'
@@ -19,6 +19,17 @@ describe('playground e2e', async () => {
     nuxtConfig: { nitro: { output: { dir } } },
   })
 
+  it('serves a PNG with the deployed converter', async () => {
+    const response = await fetch('/api/ticket.png')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('image/png')
+
+    const png = Buffer.from(await response.arrayBuffer())
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+    expect(png.readUInt32BE(16)).toBe(512)
+    expect(png.readUInt32BE(20)).toBe(512)
+  })
+
   it('renders a book barcode with the server writer', async () => {
     const svg = await $fetch<string>('/api/book.svg', { responseType: 'text' })
     const html = await $fetch<string>('/book')
@@ -31,7 +42,8 @@ describe('playground e2e', async () => {
     it.each(['https://example.com', ' test '])('returns a pixelated SVG for %j', async (data) => {
       const image = await $fetch('/api/generate', { method: 'POST', body: { data } })
 
-      expect(image).toBe(toDataURL(renderSVG(data, { variant: 'pixelated' })))
+      const svg = renderSVG(data, { variant: 'pixelated' })
+      expect(image).toBe(toDataURL(svg.replace('<rect', '<title>Playground QR code</title><rect')))
     })
 
     it.each([{}, { data: '   ' }, { data: 1 }])('rejects %j with 400', async (body) => {
@@ -62,7 +74,7 @@ describe('playground e2e', async () => {
     it('renders a QR code and offers every variant', async () => {
       const html = await $fetch<string>('/generate')
 
-      expect(html).toContain('<svg')
+      expect(html).toContain('<title>Playground QR code</title>')
 
       for (const variant of SVG_VARIANTS) {
         expect(html).toContain(`<option value="${variant}"`)

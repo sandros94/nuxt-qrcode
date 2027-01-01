@@ -1,6 +1,7 @@
 import type { QrCodeGenerateData, QrCodeGenerateResult } from 'uqr'
 
 import { encode, type EncodeOptions } from '../encode'
+import { placeInset, type QRcodeInset } from '../inset'
 import { mergeStyle, resolveParts, resolveVariants } from '../style'
 import { renderCircleCenter, renderCircleRing } from './_internal/circle'
 import { renderDefaultCenter, renderDefaultPixels, renderDefaultRing } from './_internal/default'
@@ -55,6 +56,8 @@ export interface SVGStyle {
 }
 
 export interface SVGTemplate extends SVGStyle {
+  /** Set to false to disable an inherited inset, including the cutout. */
+  inset?: QRcodeInset | false
   /** Return trusted SVG markup inside the viewBox. Never interpolate untrusted strings. */
   render?: (context: SVGTemplateContext) => string
 }
@@ -69,6 +72,8 @@ export interface SVGTemplateContext {
 
 /** Appearance options for a matrix that has already been encoded. */
 export interface RenderSVGOptions extends SVGStyle {
+  /** Set to false to disable an inherited inset, including the cutout. */
+  inset?: QRcodeInset | false
   template?: SVGTemplate
 }
 
@@ -105,7 +110,7 @@ export function renderSVG(
 export function renderSVGParts(
   qr: QrCodeGenerateResult,
   options: RenderSVGOptions,
-): SVGTemplateContext {
+): SVGTemplateContext & { inset?: { offset: number; side: number } } {
   const { size } = qr
   const border = matrixBorder(qr)
 
@@ -116,6 +121,7 @@ export function renderSVGParts(
     pixelPadding = 0.1,
     radius,
     variant,
+    inset: logo,
   } = mergeStyle(options, options.template)
 
   // SVG paints modules over the background. Transparent paint cannot cut holes in it.
@@ -141,8 +147,9 @@ export function renderSVGParts(
 
   let body = `<rect fill="${escapeAttribute(invert ? foreground : background)}" width="${size}" height="${size}"/>`
 
+  const placement = logo ? placeInset(qr, logo) : undefined
   const pixels = variants.pixel === 'dots' ? renderDotPixels : getRenderer(variants.pixel).pixels
-  body += pixels(qr, {
+  body += pixels(placement?.matrix ?? qr, {
     ...style,
     border,
     radius: radii.pixel,
@@ -162,22 +169,29 @@ export function renderSVGParts(
     body += center({ x: origin.x + CENTER_OFFSET, y: origin.y + CENTER_OFFSET }, centerStyle)
   }
 
-  return { body: options.template?.render?.({ body, size, qr }) ?? body, size, qr }
+  if (placement && logo) body += renderInset(logo, placement)
+
+  return {
+    body: options.template?.render?.({ body, size, qr }) ?? body,
+    size,
+    qr,
+    inset: placement && { offset: placement.offset, side: placement.side },
+  }
 }
 
 /** Explicit options take precedence over template styles and app defaults. */
 export function withQRcodeDefaults(
   options: QRcodeOptions,
-  defaults?: QRcodeSettings,
+  defaults?: QRcodeOptions,
 ): QRcodeOptions {
   if (!defaults) return options
 
-  const template = options.template
+  const template = options.template ?? defaults.template
   if (!template) return mergeStyle(options, defaults)
 
   // A structurally compatible preset can contain encoding options or callbacks.
-  const { foreground, background, invert, pixelPadding, radius, variant } = template
-  const appearance = { foreground, background, invert, pixelPadding, radius, variant }
+  const { foreground, background, invert, pixelPadding, radius, variant, inset } = template
+  const appearance = { foreground, background, invert, pixelPadding, radius, variant, inset }
 
   return mergeStyle(options, mergeStyle<QRcodeOptions>(appearance, defaults))
 }
@@ -207,6 +221,37 @@ function matrixBorder({ size, version, data }: QrCodeGenerateResult): number {
     throw new RangeError('Use a QR matrix with the size, version and border returned by encode().')
   }
   return border
+}
+
+function renderInset(
+  inset: QRcodeInset,
+  { offset, side }: { offset: number; side: number },
+): string {
+  const bounds = `x="${offset}" y="${offset}" width="${side}" height="${side}"`
+  if (inset.image !== undefined) {
+    if (inset.render !== undefined)
+      throw new TypeError('Choose either inset.image or inset.render.')
+    return `<image ${bounds} href="${imageHref(inset.image)}"/>`
+  }
+  if (inset.render === undefined) return ''
+
+  const markup = inset.render({ size: side })
+  if (typeof markup !== 'string') throw new TypeError('Return an SVG string from inset.render.')
+  return `<svg ${bounds} overflow="hidden">${markup}</svg>`
+}
+
+function imageHref(href: string): string {
+  const allowed = /^(?:https?:\/\/|data:image\/(?:png|jpeg|webp|svg\+xml);base64,)/i
+  if (
+    typeof href !== 'string' ||
+    !href ||
+    /[<>\p{Cc}]/u.test(href) ||
+    href.trim() !== href ||
+    (/^[^/?#]*:/.test(href) && !allowed.test(href))
+  ) {
+    throw new TypeError('Use an image path, an HTTP(S) URL or a base64 image data URL.')
+  }
+  return escapeAttribute(href)
 }
 
 function escapeAttribute(value: string): string {

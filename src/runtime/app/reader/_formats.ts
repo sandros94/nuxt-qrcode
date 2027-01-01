@@ -1,6 +1,6 @@
-import type { BarcodeFormat } from 'barcode-detector/pure'
 import { computed, type ComputedRef } from 'vue'
 
+import type { BarcodeFormat } from '../../_internal/publication'
 import { DEFAULT_READER_FORMATS, scanFormats } from '../_internal/formats'
 import { useQRcodeDefaults } from '../defaults'
 

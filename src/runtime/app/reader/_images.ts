@@ -1,7 +1,8 @@
-// Image scanning ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
-import type { BarcodeFormat, DetectedBarcode } from 'barcode-detector/pure'
+import type { DetectedBarcode } from 'barcode-detector/pure'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from 'vue'
 
+// Image scanning ported from gruhn/vue-qrcode-reader 5.7.3 (MIT).
+import type { BarcodeFormat } from '../../_internal/publication'
 import { QRcodeReaderError } from '../../errors'
 import { createReader, type Detector } from './_detector'
 import { toReaderError } from './_errors'

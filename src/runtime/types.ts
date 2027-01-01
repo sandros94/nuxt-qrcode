@@ -1,4 +1,11 @@
-export type { BarcodeFormat, DetectedBarcode, Point2D } from 'barcode-detector/pure'
+export type {
+  CameraCapabilities,
+  CameraConstraints,
+  CameraSettings,
+  CameraState,
+} from './app/reader/_constraints'
+export type { BarcodeFormat } from './_internal/publication'
+export type { DetectedBarcode, Point2D } from 'barcode-detector/pure'
 export type {
   QRcodeOptions,
   QRcodeSettings,
@@ -16,7 +23,20 @@ export type {
   UseQRcodeReadOptions,
 } from './app/composables/use-qrcode-read'
 export type { QRcodeReaderError, QRcodeReaderErrorCode } from './errors'
-export type { QRcodeProps, QRcodeEmits } from './app/components/qrcode.vue'
+export type { QRcodeInset, QRcodeInsetContext } from './core/inset'
+export type { BarcodeReader, UseBarcodeReadOptions } from './app/composables/use-barcode-read'
+export type { BarcodeCaptureProps, BarcodeCaptureEmits } from './app/components/barcode-capture.vue'
+export type {
+  BarcodeDropZoneProps,
+  BarcodeDropZoneEmits,
+  BarcodeDropZoneSlots,
+} from './app/components/barcode-drop-zone.vue'
+export type {
+  BarcodeStreamProps,
+  BarcodeStreamEmits,
+  BarcodeStreamSlots,
+} from './app/components/barcode-stream.vue'
+export type { QRcodeProps, QRcodeEmits, QRcodeSlots } from './app/components/qrcode.vue'
 export type { QRcodeCaptureProps, QRcodeCaptureEmits } from './app/components/qrcode-capture.vue'
 export type {
   QRcodeDropZoneProps,

@@ -1,5 +1,4 @@
 import { renderSVG } from '#qrcode/core'
-import { parseDesign } from '#shared/design'
 
 export function renderImage(input: unknown): string {
   if (!input || typeof input !== 'object' || !('value' in input)) {

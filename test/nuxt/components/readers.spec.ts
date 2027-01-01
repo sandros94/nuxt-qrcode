@@ -142,7 +142,7 @@ describe('QRcodeStream', () => {
   it('pairs camera events even when switching to an unavailable camera', async () => {
     vi.spyOn(scanner, 'scan').mockReturnValue(() => {})
     vi.spyOn(camera, 'startCamera')
-      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce(mockTrack())
       .mockRejectedValueOnce(new Error('Unavailable'))
     const wrapper = mount(QRcodeStream, { props: { paused: true } })
     await flushPromises()
@@ -183,28 +183,71 @@ describe('QRcodeStream', () => {
     wrapper.unmount()
   })
 
-  it('keeps the detector when formats are reordered or repeated', async () => {
-    vi.spyOn(camera, 'startCamera').mockResolvedValue({})
-    const supported = vi.fn<() => Promise<string[]>>(async () => ['qr_code', 'ean_13'])
-    vi.stubGlobal(
-      'BarcodeDetector',
-      class {
-        static getSupportedFormats = supported
-        async detect() {
-          return []
-        }
-      },
-    )
-    const wrapper = mount(QRcodeStream, { props: { formats: ['qr_code', 'ean_13'] } })
+  it('requests zoom access on demand and applies numeric zoom on the authorized track', async () => {
+    const apply = vi.fn<MediaStreamTrack['applyConstraints']>().mockResolvedValue(undefined)
+    const start = vi
+      .spyOn(camera, 'startCamera')
+      .mockResolvedValue(Object.assign(mockTrack(), { applyConstraints: apply }))
+    const wrapper = mount(QRcodeStream, {
+      props: { formats: [], constraints: { facingMode: 'environment' } },
+    })
     await flushPromises()
-    await wrapper.setProps({ formats: ['ean_13', 'qr_code', 'qr_code'] })
-    expect(supported).toHaveBeenCalledOnce()
+    await wrapper.setProps({ constraints: { facingMode: 'environment', zoom: true } })
+    await flushPromises()
+    expect(start).toHaveBeenCalledTimes(2)
+    expect(start.mock.calls[1]?.[1].constraints).toMatchObject({ zoom: true })
+    await wrapper.setProps({ constraints: { facingMode: 'environment', zoom: 2 } })
+    await flushPromises()
+    expect(start).toHaveBeenCalledTimes(2)
+    expect(apply).toHaveBeenCalledWith({ zoom: 2 })
     wrapper.unmount()
+  })
+
+  it('updates torch and camera settings without restarting capture, even after rejection', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const track = mockCamera()
+    const apply = vi.fn<MediaStreamTrack['applyConstraints']>().mockResolvedValue(undefined)
+    Object.assign(track, {
+      applyConstraints: apply,
+      getCapabilities: () => ({ torch: true, zoom: { min: 1, max: 4, step: 0.1 } }),
+      getSettings: () => ({ width: 640 }),
+    })
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const wrapper = mount(QRcodeStream, {
+      props: { formats: [], constraints: { width: 640, facingMode: 'user' } },
+    })
+    await flushPromises()
+    await wrapper.get('video').trigger('loadeddata')
+    await vi.advanceTimersByTimeAsync(500)
+    await wrapper.setProps({ constraints: { facingMode: 'user', width: 640 } })
+    expect(track.stop).not.toHaveBeenCalled()
+    expect(apply).not.toHaveBeenCalled()
+    await wrapper.setProps({ torch: true })
+    await flushPromises()
+    expect(apply).toHaveBeenLastCalledWith({ advanced: [{ torch: true }] })
+    await wrapper.setProps({ torch: false })
+    await flushPromises()
+    expect(apply).toHaveBeenLastCalledWith({ advanced: [{ torch: false }] })
+    apply.mockRejectedValueOnce(new DOMException('Unavailable', 'OverconstrainedError'))
+    await wrapper.setProps({ constraints: { facingMode: 'user', width: { exact: 8000 } } })
+    await flushPromises()
+    expect(wrapper.emitted('error')).toMatchObject([[{ code: 'CAMERA_CONSTRAINTS_UNSATISFIED' }]])
+    await wrapper.setProps({ constraints: { facingMode: 'user', frameRate: 15, zoom: 2 } })
+    await flushPromises()
+    expect(apply).toHaveBeenCalledWith({ frameRate: 15 })
+    expect(apply).toHaveBeenCalledWith({ zoom: 2 })
+    expect(wrapper.emitted('camera-on')).toHaveLength(1)
+    expect(wrapper.emitted('camera-settings')?.at(-1)?.[0]).toMatchObject({
+      settings: { width: 640 },
+    })
+    expect(track.stop).not.toHaveBeenCalled()
+    wrapper.unmount()
+    expect(track.stop).toHaveBeenCalledOnce()
   })
 
   it('stops scanning when the selection is cleared and resumes on the same camera', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
-    const start = vi.spyOn(camera, 'startCamera').mockResolvedValue({})
+    const start = vi.spyOn(camera, 'startCamera').mockResolvedValue(mockTrack())
     const codes = [{ format: 'qr_code', rawValue: 'Ticket' }]
     const detect = vi.fn<() => Promise<typeof codes>>().mockResolvedValue(codes)
     vi.stubGlobal(
@@ -216,12 +259,8 @@ describe('QRcodeStream', () => {
         detect = detect
       },
     )
-    const wrapper = mount(QRcodeStream)
+    const wrapper = mount(QRcodeStream, { props: { scanArea: 'frame' } })
     Object.defineProperty(wrapper.get('video').element, 'readyState', { value: 2 })
-    await flushPromises()
-    await vi.advanceTimersByTimeAsync(550)
-    expect(detect).not.toHaveBeenCalled()
-    await wrapper.setProps({ scanArea: 'frame' })
     await flushPromises()
     await vi.advanceTimersByTimeAsync(550)
     expect(detect).toHaveBeenCalledOnce()
@@ -244,9 +283,76 @@ describe('QRcodeStream', () => {
     wrapper.unmount()
   })
 
+  it('samples delivered frames, respects the interval and reuses equivalent selections', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
+    vi.spyOn(camera, 'startCamera').mockResolvedValue(mockTrack())
+    const detect = vi.fn<() => Promise<never[]>>(async () => [])
+    const supported = vi.fn<() => Promise<string[]>>(async () => ['qr_code', 'ean_13'])
+    vi.stubGlobal(
+      'BarcodeDetector',
+      class {
+        static getSupportedFormats = supported
+        detect = detect
+      },
+    )
+    const wrapper = mount(QRcodeStream, {
+      props: { formats: ['qr_code', 'ean_13'], scanArea: 'frame' },
+    })
+    const video = wrapper.get('video').element
+    let next: VideoFrameRequestCallback | undefined
+    Object.defineProperties(video, {
+      readyState: { value: 2 },
+      requestVideoFrameCallback: {
+        value: (callback: VideoFrameRequestCallback) => {
+          next = callback
+          return 1
+        },
+      },
+      cancelVideoFrameCallback: {
+        value: () => {
+          next = undefined
+        },
+      },
+    })
+    await flushPromises()
+    let presentedFrames = 0
+    async function present(count: number, ms: number) {
+      for (let i = 0; i < count; i++) {
+        await vi.advanceTimersByTimeAsync(ms)
+        const callback = next
+        next = undefined
+        const time = performance.now()
+        callback?.(time, {
+          presentedFrames: ++presentedFrames,
+          mediaTime: time / 1000,
+          width: 640,
+          height: 360,
+          expectedDisplayTime: time,
+          presentationTime: time,
+        })
+        await flushPromises()
+      }
+    }
+    await present(10, 200)
+    expect(detect).toHaveBeenCalledTimes(5)
+    await wrapper.setProps({ formats: ['ean_13', 'qr_code', 'qr_code'], track: () => {} })
+    await present(6, 50)
+    expect(detect).toHaveBeenCalledTimes(11)
+    await wrapper.setProps({ scanInterval: 100 })
+    await present(6, 50)
+    expect(detect).toHaveBeenCalledTimes(14)
+    await wrapper.setProps({ scanInterval: 0, track: undefined })
+    await present(6, 16)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(detect).toHaveBeenCalledTimes(20)
+    expect(supported).toHaveBeenCalledOnce()
+    wrapper.unmount()
+    expect(next).toBeUndefined()
+  })
+
   it('discards obsolete native work without starting a fallback or piling up detections', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
-    vi.spyOn(camera, 'startCamera').mockResolvedValue({})
+    vi.spyOn(camera, 'startCamera').mockResolvedValue(mockTrack())
     const pending = Promise.withResolvers<never[]>()
     const codes = [{ format: 'code_128', rawValue: 'current' }]
     const detect = vi
@@ -262,7 +368,7 @@ describe('QRcodeStream', () => {
         detect = detect
       },
     )
-    const wrapper = mount(QRcodeStream, { props: { scanArea: 'frame' } })
+    const wrapper = mount(QRcodeStream, { props: { scanInterval: 0, scanArea: 'frame' } })
     Object.defineProperties(wrapper.get('video').element, {
       readyState: { value: 2 },
       currentTime: { get: () => performance.now() / 1000 },
@@ -283,7 +389,7 @@ describe('QRcodeStream', () => {
 
   it('distinguishes formats, follows visible codes and ignores brief empty frames', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
-    vi.spyOn(camera, 'startCamera').mockResolvedValue({})
+    vi.spyOn(camera, 'startCamera').mockResolvedValue(mockTrack())
     const a = { format: 'code_128', rawValue: '4006381333931' }
     const b = { ...a, format: 'ean_13' }
     const frames = [[a], [], [a], [b], [a, b], [a], [b], [], [], [], [b]]
@@ -299,9 +405,12 @@ describe('QRcodeStream', () => {
       },
     )
     const wrapper = mount(QRcodeStream, {
-      props: { formats: ['code_128', 'ean_13'], scanArea: 'frame' },
+      props: { formats: ['code_128', 'ean_13'], scanInterval: 500, scanArea: 'frame' },
     })
-    Object.defineProperty(wrapper.get('video').element, 'readyState', { value: 2 })
+    Object.defineProperties(wrapper.get('video').element, {
+      readyState: { value: 2 },
+      currentTime: { get: () => performance.now() / 1000 },
+    })
     await flushPromises()
     // Allow eleven scans at two scans per second, including animation frame rounding.
     await vi.advanceTimersByTimeAsync(6000)
@@ -435,6 +544,13 @@ describe('image readers', () => {
     },
   )
 })
+
+function mockTrack(): MediaStreamTrack {
+  return Object.assign(Object.create(MediaStreamTrack.prototype), {
+    getCapabilities: () => ({}),
+    getSettings: () => ({}),
+  })
+}
 
 function mockCamera() {
   const track = Object.assign(new EventTarget(), {

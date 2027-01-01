@@ -88,6 +88,17 @@ describe('useQRcode', () => {
     expect(onEncoded).toHaveBeenCalledTimes(2)
   })
 
+  it('updates inline artwork without re-encoding and matches the standalone renderer', () => {
+    const color = ref('green')
+    const onEncoded = vi.fn<() => void>()
+    const inset = { render: () => `<circle fill="${color.value}" r="1"/>` }
+    const svg = useQRcode('Ticket', { inset, onEncoded })
+    expect(svg.value).toContain('<circle fill="green"')
+    color.value = 'navy'
+    expect(svg.value).toBe(renderSVG('Ticket', { inset }))
+    expect(onEncoded).toHaveBeenCalledOnce()
+  })
+
   it('stays lazy and calls a reactive observer only once per matrix', () => {
     const count = ref(0)
     const text = ref('sample')
@@ -128,6 +139,27 @@ describe('useQRcode', () => {
         radius: { pixel: 0.4, marker: 0.3 },
       }),
     )
+  })
+
+  it('uses the current observer on the next encoding without replaying the previous matrix', () => {
+    const app = createApp({})
+    const onEncoded = vi.fn<() => void>()
+    const local = vi.fn<() => void>()
+    app.use(installQRcode, { options: { onEncoded } })
+    const text = ref('first')
+    const options = ref<QRcodeOptions>({ onEncoded: local })
+    const svg = app.runWithContext(() => useQRcode(text, options))
+
+    expect(svg.value).toBe(renderSVG('first'))
+    expect(local).toHaveBeenCalledOnce()
+    options.value = {}
+    expect(svg.value).toBe(renderSVG('first'))
+    expect(onEncoded).not.toHaveBeenCalled()
+
+    text.value = 'second'
+    expect(svg.value).toBe(renderSVG('second'))
+    expect(onEncoded).toHaveBeenCalledOnce()
+    expect(local).toHaveBeenCalledOnce()
   })
 
   it('takes only appearance from a preset even with app defaults', () => {

@@ -8,6 +8,7 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@takumi-rs/wasm": "2.23.2",
     "nuxt-qrcode": "workspace:*",
     "vue": "catalog:"
   },
